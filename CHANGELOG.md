@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Backward Compatibility Breaks
 ### Added
 * Added `HasParent::setInnerHits()` for retrieving matching parent documents [#1615](https://github.com/ruflin/Elastica/issues/1615) [#2340](https://github.com/ruflin/Elastica/pull/2340).
+* Added support for `\DateTimeImmutable` in `Util::convertDateTimeObject` [#2361](https://github.com/ruflin/Elastica/pull/2361)
 ### Changed
 ### Deprecated
 ### Removed
