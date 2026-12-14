@@ -203,9 +203,9 @@ class Util
      *
      * Converts it to the lucene format, including the appropriate TimeZone
      *
-     * @return string
+     * @return string Converted date string
      */
-    public static function convertDateTimeObject(\DateTime $dateTime, bool $includeTimezone = true)
+    public static function convertDateTimeObject(\DateTimeInterface $dateTime, bool $includeTimezone = true): string
     {
         $formatString = 'Y-m-d\TH:i:s'.(true === $includeTimezone ? 'P' : '\Z');
 

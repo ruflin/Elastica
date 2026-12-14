@@ -156,6 +156,19 @@ class UtilTest extends BaseTest
     }
 
     #[Group('unit')]
+    public function testConvertDateTimeObjectWithImmutable(): void
+    {
+        $dateTimeObject = new \DateTimeImmutable();
+        $timestamp = $dateTimeObject->getTimestamp();
+
+        $convertedString = Util::convertDateTimeObject($dateTimeObject);
+
+        $date = \date('Y-m-d\TH:i:sP', $timestamp);
+
+        $this->assertEquals($convertedString, $date);
+    }
+
+    #[Group('unit')]
     public function testConvertDateWithInt(): void
     {
         $dateInt = 1705361024;
