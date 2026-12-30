@@ -23,6 +23,12 @@ class DeleteDocument extends AbstractDocument
             'parent',
         ]);
 
+        // Elasticsearch requires a version for external versioning, but rejects it for internal versioning. Documents
+        // loaded from Elasticsearch have a version too. 0 is a valid external version, but `getOptions()` filters it out.
+        if ($action->hasVersion() && 'internal' !== ($metadata['version_type'] ?? 'internal')) {
+            $metadata['version'] = $action->getVersion();
+        }
+
         return $this->_addConcurrencyControlMetadata($action, $metadata);
     }
 }
