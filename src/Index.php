@@ -810,7 +810,7 @@ class Index implements SearchableInterface
     public function flush(array $options = []): Response
     {
         return $this->_client->toElasticaResponse(
-            $this->_client->indices()->flush($options)
+            $this->_client->indices()->flush(\array_merge(['index' => $this->getName()], $options))
         );
     }
 
