@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Fixed `Elastica\Index::forcemerge()` silently dropping the `$args` argument due to a malformed `array_merge()` call. Additional options such as `max_num_segments` and `flush` are now forwarded to Elasticsearch as documented [#2301](https://github.com/ruflin/Elastica/pull/2301).
 * `Elastica\Index::clearCache()` now clears the cache of only the targeted index instead of the entire cluster (previously it issued `POST /_cache/clear`, now it issues `POST /{index}/_cache/clear`) [#2365](https://github.com/ruflin/Elastica/pull/2365).
 * `Elastica\Index::flush()` now flushes only the targeted index instead of the entire cluster (previously it issued `POST /_flush`, now it issues `POST /{index}/_flush`) [#2363](https://github.com/ruflin/Elastica/pull/2363).
-* Fixed `Elastica\Bulk::_processResponse()` running version-param population on `Script` payloads. A missing pair of parentheses caused the `document.autoPopulate` config branch to fire for any payload due to PHP `&&`/`||` precedence; it now correctly applies only to `Document` instances [#2304](https://github.com/ruflin/Elastica/pull/2304).
+* Bulk updates no longer copy version metadata onto `Script` payloads when the `document.autoPopulate` config is enabled, which made Elasticsearch reject requests reusing the script [#2304](https://github.com/ruflin/Elastica/pull/2304).
 ### Security
 
 ## [9.1.0](https://github.com/ruflin/Elastica/compare/9.0.0...9.1.0)
