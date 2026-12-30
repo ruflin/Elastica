@@ -792,7 +792,7 @@ class Index implements SearchableInterface
     {
         // TODO: add additional cache clean arguments
         return $this->_client->toElasticaResponse(
-            $this->_client->indices()->clearCache()
+            $this->_client->indices()->clearCache(['index' => $this->getName()])
         );
     }
 

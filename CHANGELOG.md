@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 * Fixed `Elastica\Search::count()` silently dropping the `search_type=query_then_fetch` option due to a malformed array literal that wrapped it in a numeric-keyed sub-array [#2302](https://github.com/ruflin/Elastica/pull/2302).
 * Fixed `Elastica\Index::forcemerge()` silently dropping the `$args` argument due to a malformed `array_merge()` call. Additional options such as `max_num_segments` and `flush` are now forwarded to Elasticsearch as documented [#2301](https://github.com/ruflin/Elastica/pull/2301).
+* `Elastica\Index::clearCache()` now clears the cache of only the targeted index instead of the entire cluster (previously it issued `POST /_cache/clear`, now it issues `POST /{index}/_cache/clear`) [#2365](https://github.com/ruflin/Elastica/pull/2365).
 ### Security
 
 ## [9.1.0](https://github.com/ruflin/Elastica/compare/9.0.0...9.1.0)

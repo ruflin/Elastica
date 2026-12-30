@@ -1068,4 +1068,22 @@ class IndexTest extends BaseTest
             'Index::refresh() must target the specific index, not the whole cluster'
         );
     }
+
+    #[Group('functional')]
+    public function testClearCacheTargetsIndexAndNotCluster(): void
+    {
+        $index = $this->_createIndex();
+
+        $response = $index->clearCache();
+
+        $this->assertTrue($response->isOk());
+
+        $lastRequest = $index->getClient()->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $lastRequest);
+        $this->assertSame(
+            \sprintf('/%s/_cache/clear', $index->getName()),
+            $lastRequest->getUri()->getPath(),
+            'Index::clearCache() must target the specific index, not the whole cluster'
+        );
+    }
 }
