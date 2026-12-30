@@ -1068,4 +1068,23 @@ class IndexTest extends BaseTest
             'Index::refresh() must target the specific index, not the whole cluster'
         );
     }
+
+    #[Group('functional')]
+    public function testFlushTargetsIndexAndForwardsOptions(): void
+    {
+        $index = $this->_createIndex();
+
+        $response = $index->flush(['force' => true]);
+
+        $this->assertTrue($response->isOk());
+
+        $lastRequest = $index->getClient()->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $lastRequest);
+        $this->assertSame(
+            \sprintf('/%s/_flush', $index->getName()),
+            $lastRequest->getUri()->getPath(),
+            'Index::flush() must target the specific index, not the whole cluster'
+        );
+        $this->assertSame('force=true', $lastRequest->getUri()->getQuery());
+    }
 }
