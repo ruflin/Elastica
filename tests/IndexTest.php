@@ -752,47 +752,24 @@ class IndexTest extends BaseTest
     #[Group('functional')]
     public function testForcemerge(): void
     {
-        $client = $this->_getClient();
-        $index = $client->getIndex('testforcemerge_indextest');
+        $index = $this->_createIndex();
 
-        $index->create([
-            'settings' => [
-                'index' => [
-                    'merge' => [
-                        'policy' => [
-                            'expunge_deletes_allowed' => 0,
-                        ],
-                    ],
-                    'number_of_shards' => 3,
-                    'number_of_replicas' => 1,
-                ],
-            ],
-        ]);
-
-        $docs = [
-            new Document('1', ['foo' => 'bar']),
-            new Document('2', ['foo' => 'bar']),
-        ];
-        $index->addDocuments($docs, ['refresh' => 'true']);
+        // Refreshing after each document writes each one to its own segment.
+        foreach (['1', '2', '3'] as $id) {
+            $index->addDocuments([new Document($id, ['foo' => 'bar'])], ['refresh' => 'true']);
+        }
 
         $stats = $index->getStats()->getData();
-        $this->assertSame(2, $stats['_all']['primaries']['docs']['count']);
-        $this->assertSame(0, $stats['_all']['primaries']['docs']['deleted']);
+        $this->assertSame(3, $stats['_all']['primaries']['docs']['count']);
+        $this->assertGreaterThan(1, $stats['_all']['primaries']['segments']['count']);
 
-        $index->deleteById('1', ['refresh' => 'true']);
-
-        $stats = $index->getStats()->getData();
-        $this->assertSame(1, $stats['_all']['primaries']['docs']['count']);
-        $this->assertGreaterThanOrEqual(1, $stats['_all']['primaries']['docs']['deleted']);
-
-        $index->forcemerge(['max_num_segments' => '1']);
+        $index->forcemerge(['max_num_segments' => 1]);
         $index->refresh();
 
+        // Deleted documents are not checked: Elasticsearch can retain soft-deleted documents after a merge.
         $stats = $index->getStats()->getData();
-        $this->assertSame(1, $stats['_all']['primaries']['docs']['count']);
-
-        $this->markTestSkipped('Failed asserting that 2 is identical to 0.');
-        $this->assertSame(0, $stats['_all']['primaries']['docs']['deleted']);
+        $this->assertSame(3, $stats['_all']['primaries']['docs']['count']);
+        $this->assertSame(1, $stats['_all']['primaries']['segments']['count']);
     }
 
     #[Group('functional')]
