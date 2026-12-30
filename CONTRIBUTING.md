@@ -9,8 +9,9 @@ See [`AGENTS.md`](./AGENTS.md) for a concise overview of the project's
 architecture, key commands and testing requirements; both human contributors
 and AI agents are expected to follow it.
 
-All functional changes must be documented in
-[`CHANGELOG.md`](./CHANGELOG.md). Test-only changes are exempt.
+All functional changes must be documented with a changelog fragment, a small
+file in [`.changelog/`](./.changelog/README.md). Don't edit `CHANGELOG.md`
+directly. Test-only changes are exempt.
 
 ## Issues
 
@@ -110,16 +111,17 @@ documented `Backward Compatibility Breaks` of the current major go into a
 minor release (`9.1.0`); a release with only fixes is a patch release.
 
 1. Pull the latest `9.x` and check that CI is green on it.
-2. Open a draft pull request against `9.x` that changes only `CHANGELOG.md`:
-   * rename the filled `[Unreleased]` section to `[X.Y.Z]` with the compare
-     link `.../compare/<previous>...X.Y.Z`; leave no date, like the existing
-     sections;
-   * add a fresh, empty `[Unreleased]` section that compares `X.Y.Z...9.x`;
-   * drop empty headings from the released section;
-   * make sure every entry links its pull request or issue.
-3. Merge it and wait for CI on the merge commit to pass. Do not merge other
-   pull requests until the tag exists: anything merged earlier is not in the
-   tag, but its changelog entry would end up in the release section.
+2. Open a draft pull request against `9.x` with the result of
+   `make docker-changelog VERSION=X.Y.Z` (or `make changelog VERSION=X.Y.Z` with
+   PHP on the host). It moves the fragments in `.changelog/` and any entries
+   left under `[Unreleased]` into a new `[X.Y.Z]` section, updates the compare
+   links and deletes the fragments. Review the wording of the section.
+3. Merge it and wait for CI on the merge commit to pass. If another pull
+   request was merged after you ran the command, run it again on the latest
+   `9.x` first; otherwise that change is in the tag but not in the release
+   section. Pull requests with a fragment can be merged again as soon as the
+   release pull request is merged. Hold back those that still edit
+   `CHANGELOG.md` until they use a fragment.
 4. Create a signed tag without a `v` prefix on the merge commit and push it:
    `git tag -s X.Y.Z -m X.Y.Z <merge-commit> && git push origin X.Y.Z`.
 5. Create the GitHub release with the changelog section as notes, followed by
@@ -197,11 +199,11 @@ If you encounter GPG keyserver or network connectivity issues:
   bug, then make sure it passes with the fix. Mention this in the pull
   request description. Changes without testable behaviour (documentation,
   CI) are exempt; say so in the description.
-* **Changelog**: add an entry under the `[Unreleased]` section in
-  `CHANGELOG.md` for any user-visible change.
+* **Changelog**: add a fragment to [`.changelog/`](./.changelog/README.md)
+  for any user-visible change.
 * **Backward-compatibility breaks**: if you must break BC, document the
-  rationale in the PR description and list the change under the
-  `Backward Compatibility Breaks` heading in `CHANGELOG.md`.
+  rationale in the PR description and list the change in a `bc-break`
+  changelog fragment.
 * **Merging**: only maintainers merge pull requests; contributors should
   not merge their own PRs.
 
