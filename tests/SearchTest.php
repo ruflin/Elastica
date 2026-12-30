@@ -530,6 +530,70 @@ class SearchTest extends BaseTest
     }
 
     #[Group('functional')]
+    public function testCountHonoursSearchOptions(): void
+    {
+        $client = $this->_getClient();
+        $index = $this->_createIndex(null, true, 3);
+        $index->addDocuments([
+            // With three shards, these routing values map to different shards.
+            (new Document('1', ['foo' => 'bar']))->setRouting('x'),
+            (new Document('2', ['foo' => 'bar']))->setRouting('y4'),
+        ]);
+        $index->refresh();
+
+        $search = (new Search($client))
+            ->addIndex($index)
+            ->setOptions([
+                Search::OPTION_SEARCH_TYPE => Search::OPTION_SEARCH_TYPE_DFS_QUERY_THEN_FETCH,
+                Search::OPTION_ROUTING => 'x',
+            ])
+        ;
+        $options = $search->getOptions();
+
+        $this->assertSame(1, $search->search()->getTotalHits());
+        $this->assertSame(1, $search->count());
+        $this->assertSame($options, $search->getOptions());
+
+        $lastRequest = $client->getLastRequest();
+        $this->assertNotNull($lastRequest);
+        \parse_str($lastRequest->getUri()->getQuery(), $query);
+
+        $this->assertSame('x', $query[Search::OPTION_ROUTING] ?? null);
+        $this->assertSame(Search::OPTION_SEARCH_TYPE_DFS_QUERY_THEN_FETCH, $query[Search::OPTION_SEARCH_TYPE] ?? null);
+    }
+
+    #[Group('functional')]
+    public function testCountIgnoresPaginationScrollAndFilterPathOptions(): void
+    {
+        $client = $this->_getClient();
+        $index = $this->_createIndex();
+        $index->addDocuments([
+            new Document('1', ['foo' => 'bar']),
+            new Document('2', ['foo' => 'bar']),
+        ]);
+        $index->refresh();
+
+        $search = (new Search($client))
+            ->addIndex($index)
+            ->setOptions([
+                Search::OPTION_SCROLL => '1m',
+                Search::OPTION_SCROLL_ID => 'unused',
+                Search::OPTION_FROM => 1,
+                Search::OPTION_SIZE => 1,
+                Search::OPTION_FILTER_PATH => 'hits.hits',
+            ])
+        ;
+
+        $this->assertSame(2, $search->count());
+
+        $lastRequest = $client->getLastRequest();
+        $this->assertNotNull($lastRequest);
+        \parse_str($lastRequest->getUri()->getQuery(), $query);
+
+        $this->assertSame([Search::OPTION_SEARCH_TYPE => Search::OPTION_SEARCH_TYPE_QUERY_THEN_FETCH], $query);
+    }
+
+    #[Group('functional')]
     public function testCountRequestGet(): void
     {
         $client = $this->_getClient();

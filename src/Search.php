@@ -306,6 +306,10 @@ class Search
     }
 
     /**
+     * Counts the hits in the set indices.
+     *
+     * Options set on this object are sent like in search(), except `scroll`, `scroll_id`, `from`, `size` and `filter_path`.
+     *
      * @param AbstractQuery|array|Query|string $query
      * @param bool                             $fullResult By default only the total hit count is returned. If set to true, the full ResultSet including aggregations is returned
      *
@@ -327,10 +331,19 @@ class Search
         $query->setSize(0);
         $query->setTrackTotalHits(true);
 
-        $params = [
-            'body' => $query->toArray(),
-            self::OPTION_SEARCH_TYPE => self::OPTION_SEARCH_TYPE_QUERY_THEN_FETCH,
-        ];
+        $params = $this->getOptions();
+
+        // Pagination and scrolling make no sense for a count, and a response filter could remove the total hits.
+        unset(
+            $params[self::OPTION_SCROLL],
+            $params[self::OPTION_SCROLL_ID],
+            $params[self::OPTION_FROM],
+            $params[self::OPTION_SIZE],
+            $params[self::OPTION_FILTER_PATH]
+        );
+
+        $params[self::OPTION_SEARCH_TYPE] ??= self::OPTION_SEARCH_TYPE_QUERY_THEN_FETCH;
+        $params['body'] = $query->toArray();
 
         if ($indices = $this->getIndices()) {
             $params['index'] = \implode(',', $indices);
