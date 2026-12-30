@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
-* `MoreLikeThis::setLike()` now serialises lists of `Document` objects using the same rules as individual documents [#1636](https://github.com/ruflin/Elastica/issues/1636) [#2341](https://github.com/ruflin/Elastica/pull/2341).
+* `MoreLikeThis::setLike()` now serialises lists of `Document` objects using the same rules as individual documents. Documents with an ID now keep their `routing`, and an empty index is no longer sent, so the searched index is used [#1636](https://github.com/ruflin/Elastica/issues/1636) [#2341](https://github.com/ruflin/Elastica/pull/2341).
 * `Elastica\Search::count()` now honours the options set on the `Search` object, for example `routing`, `ignore_unavailable` and `search_type`, instead of silently ignoring them, so counts can change for searches that set them. `scroll`, `scroll_id`, `from`, `size` and `filter_path` are still ignored [#2362](https://github.com/ruflin/Elastica/pull/2362).
 * Fixed `Elastica\Search::count()` silently dropping the `search_type=query_then_fetch` option due to a malformed array literal that wrapped it in a numeric-keyed sub-array [#2302](https://github.com/ruflin/Elastica/pull/2302).
 * Fixed `Elastica\Index::forcemerge()` silently dropping the `$args` argument due to a malformed `array_merge()` call. Additional options such as `max_num_segments` and `flush` are now forwarded to Elasticsearch as documented [#2301](https://github.com/ruflin/Elastica/pull/2301).

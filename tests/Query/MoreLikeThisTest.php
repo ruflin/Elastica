@@ -162,6 +162,49 @@ class MoreLikeThisTest extends BaseTest
         $this->assertEquals(1, $index->count($mltQuery));
     }
 
+    #[Group('functional')]
+    public function testSearchByDocumentList(): void
+    {
+        $index = $this->_createIndex(null, true, 5);
+        $documents = [
+            new Document('1', ['name' => 'bruce wayne']),
+            new Document('2', ['name' => 'bruce']),
+            new Document('3', ['name' => 'superman']),
+            new Document('4', ['name' => 'spiderman']),
+        ];
+        for ($i = 0; $i < 8; ++$i) {
+            $documents[] = (new Document('r'.$i, ['name' => 'robin']))->setRouting('tenant-'.$i);
+        }
+        $index->addDocuments($documents);
+        $index->refresh();
+
+        $search = static function (array|Document $like) use ($index): array {
+            $query = (new MoreLikeThis())
+                ->setFields(['name'])
+                ->setMinTermFrequency(1)
+                ->setMinDocFrequency(1)
+                ->setMinimumShouldMatch(1)
+                ->setLike($like)
+            ;
+            $ids = \array_map(static fn ($result) => $result->getId(), $index->search($query)->getResults());
+            \sort($ids);
+
+            return $ids;
+        };
+
+        $name = $index->getName();
+        $this->assertSame(['2', '3'], $search([new Document('1', [], $name), new Document(null, ['name' => 'superman'], $name)]));
+
+        // Without an index, the searched index is used
+        $this->assertSame(['2'], $search([new Document('1')]));
+        $this->assertSame(['2'], $search(new Document('1')));
+
+        // Routing is needed to find the liked document on its shard
+        $routed = (new Document('r1', [], $name))->setRouting('tenant-1');
+        $this->assertCount(7, $search([$routed]));
+        $this->assertCount(7, $search($routed));
+    }
+
     #[Group('unit')]
     public function testSetFields(): void
     {

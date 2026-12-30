@@ -161,7 +161,7 @@ class MoreLikeThis extends AbstractQuery
     {
         $array = parent::toArray();
 
-        // Raw DSL entries may carry options that Document does not expose.
+        // Only normalize Document objects; raw DSL entries in a list are sent as provided.
         if (\is_array($this->_params['like'] ?? null)) {
             foreach ($this->_params['like'] as $key => $value) {
                 if ($value instanceof Document) {
@@ -179,10 +179,15 @@ class MoreLikeThis extends AbstractQuery
 
     private function normalizeLikeDocument(array $document): array
     {
+        // Without an index, Elasticsearch falls back to the searched index
+        if ('' === ($document['_index'] ?? null)) {
+            unset($document['_index']);
+        }
+
         // If _id is provided, perform MLT on an existing document from the index
         // If _source is provided, perform MLT on a document provided as an input
         if (!empty($document['_id'])) {
-            return \array_intersect_key($document, ['_index' => 1, '_id' => 1]);
+            return \array_intersect_key($document, ['_index' => 1, '_id' => 1, 'routing' => 1]);
         }
         if (!empty($document['_source'])) {
             $document['doc'] = $document['_source'];
