@@ -449,10 +449,10 @@ class Index implements SearchableInterface
      * @throws ServerResponseException   if the status code of response is 5xx
      * @throws ClientException
      */
-    public function forcemerge($args = []): Response
+    public function forcemerge(array $args = []): Response
     {
         return $this->_client->toElasticaResponse(
-            $this->_client->indices()->forcemerge(\array_merge(['index' => $this->getName(), $args]))
+            $this->_client->indices()->forcemerge(\array_merge(['index' => $this->getName()], $args))
         );
     }
 
@@ -792,7 +792,7 @@ class Index implements SearchableInterface
     {
         // TODO: add additional cache clean arguments
         return $this->_client->toElasticaResponse(
-            $this->_client->indices()->clearCache()
+            $this->_client->indices()->clearCache(['index' => $this->getName()])
         );
     }
 
@@ -810,7 +810,7 @@ class Index implements SearchableInterface
     public function flush(array $options = []): Response
     {
         return $this->_client->toElasticaResponse(
-            $this->_client->indices()->flush($options)
+            $this->_client->indices()->flush(\array_merge(['index' => $this->getName()], $options))
         );
     }
 
@@ -848,7 +848,7 @@ class Index implements SearchableInterface
      * @throws ServerResponseException   if the status code of response is 5xx
      * @throws ClientException
      */
-    public function analyze(array $body, $args = []): array
+    public function analyze(array $body, array $args = []): array
     {
         $params = \array_merge([
             'index' => $this->getName(),
