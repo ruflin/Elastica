@@ -68,6 +68,34 @@ class DeleteDocumentTest extends BaseTest
         );
     }
 
+    #[Group('unit')]
+    public function testExternalVersionReplacesConcurrencyControlFromResponse(): void
+    {
+        $document = new Document('1', [], 'index');
+        $document->setVersionParams(['_version' => 3, '_seq_no' => 0, '_primary_term' => 1]);
+        $document->setVersion(5);
+        $document->setParam('version_type', 'external');
+
+        $this->assertEquals(
+            ['_id' => '1', '_index' => 'index', 'version_type' => 'external', 'version' => 5],
+            (new DeleteDocument($document))->getMetadata()
+        );
+    }
+
+    #[Group('unit')]
+    public function testExternalVersionKeepsConcurrencyControlSetByUser(): void
+    {
+        $document = $this->createVersionedDocument('1', 5, 'external');
+        $document->setIndex('index');
+        $document->setSequenceNumber(0);
+        $document->setPrimaryTerm(1);
+
+        $this->assertEquals(
+            ['_id' => '1', '_index' => 'index', 'version_type' => 'external', 'version' => 5, 'if_seq_no' => 0, 'if_primary_term' => 1],
+            (new DeleteDocument($document))->getMetadata()
+        );
+    }
+
     #[Group('functional')]
     #[DataProvider('acceptedVersionProvider')]
     public function testDeleteWithExternalVersion(string $versionType, int $version): void
@@ -153,6 +181,20 @@ class DeleteDocumentTest extends BaseTest
         $this->assertTrue($this->sendInBulk($index, AbstractDocument::OP_TYPE_DELETE, $autoPopulated, $loaded)->isOk());
         $this->assertDocumentIsDeleted($index, '1');
         $this->assertDocumentIsDeleted($index, '2');
+    }
+
+    #[Group('functional')]
+    public function testDeleteAutoPopulatedDocumentWithExternalVersion(): void
+    {
+        $index = $this->_createIndex();
+        $document = (new Document('1', ['name' => 'first']))->setAutoPopulate();
+        $index->addDocument($document);
+
+        $document->setVersion(10);
+        $document->setParam('version_type', 'external');
+
+        $this->assertTrue($this->sendInBulk($index, AbstractDocument::OP_TYPE_DELETE, $document)->isOk());
+        $this->assertDocumentIsDeleted($index, '1');
     }
 
     private function createVersionedDocument(string $id, int $version, string $versionType): Document

@@ -29,6 +29,6 @@ class DeleteDocument extends AbstractDocument
             $metadata['version'] = $action->getVersion();
         }
 
-        return $this->_addConcurrencyControlMetadata($action, $metadata);
+        return $this->_resolveVersionConflicts($action, $this->_addConcurrencyControlMetadata($action, $metadata));
     }
 }
