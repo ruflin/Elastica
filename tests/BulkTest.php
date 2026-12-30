@@ -701,6 +701,112 @@ class BulkTest extends BaseTest
     }
 
     #[Group('unit')]
+    #[DataProvider('retryPayloadProvider')]
+    public function testDefaultRetryOnConflictIsOnlyAddedToTheMetadata(Document|Script $data): void
+    {
+        $bulk = new Bulk($this->_getClient(['retryOnConflict' => 5]));
+        $bulk->addData($data, Action::OP_TYPE_UPDATE);
+
+        $this->assertSame(5, $bulk->getActions()[0]->getMetadata()['retry_on_conflict']);
+        $this->assertFalse($data->hasRetryOnConflict(), 'The config default must not be written to the payload');
+    }
+
+    #[Group('unit')]
+    #[DataProvider('retryPayloadProvider')]
+    public function testDefaultRetryOnConflictIsNotAddedNextToConcurrencyControl(Document|Script $data): void
+    {
+        $client = $this->_getClient(['retryOnConflict' => 5]);
+
+        // The first request has no concurrency control and uses the default
+        $bulk = new Bulk($client);
+        $bulk->addData($data, Action::OP_TYPE_UPDATE);
+
+        $data->setSequenceNumber(0);
+        $data->setPrimaryTerm(1);
+
+        $bulk = new Bulk($client);
+        $bulk->addData($data, Action::OP_TYPE_UPDATE);
+
+        $metadata = $bulk->getActions()[0]->getMetadata();
+        $this->assertArrayNotHasKey('retry_on_conflict', $metadata);
+        $this->assertSame(0, $metadata['if_seq_no']);
+        $this->assertSame(1, $metadata['if_primary_term']);
+    }
+
+    #[Group('unit')]
+    #[DataProvider('retryPayloadProvider')]
+    public function testExplicitRetryOnConflictIsKeptNextToConcurrencyControl(Document|Script $data): void
+    {
+        $data->setRetryOnConflict(2);
+        $data->setSequenceNumber(0);
+        $data->setPrimaryTerm(1);
+
+        $bulk = new Bulk($this->_getClient(['retryOnConflict' => 5]));
+        $bulk->addData($data, Action::OP_TYPE_UPDATE);
+
+        $metadata = $bulk->getActions()[0]->getMetadata();
+        $this->assertSame(2, $metadata['retry_on_conflict']);
+        $this->assertSame(0, $metadata['if_seq_no']);
+        $this->assertSame(1, $metadata['if_primary_term']);
+    }
+
+    #[Group('unit')]
+    public function testDefaultRetryOnConflictIsNotAddedToDeleteActions(): void
+    {
+        $bulk = new Bulk($this->_getClient(['retryOnConflict' => 5]));
+        $bulk->addDocument(new Document('1'), Action::OP_TYPE_DELETE);
+
+        $this->assertArrayNotHasKey('retry_on_conflict', $bulk->getActions()[0]->getMetadata());
+    }
+
+    #[Group('functional')]
+    #[DataProvider('retryPayloadProvider')]
+    public function testUpdateWithConcurrencyControlAndDefaultRetryOnConflict(Document|Script $data): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['name' => 'Reed Richards']));
+
+        $client = $this->_getClient(['retryOnConflict' => 5]);
+        $data->setIndex($index);
+
+        // The first request has no concurrency control and uses the default
+        $bulk = new Bulk($client);
+        $bulk->addData($data, Action::OP_TYPE_UPDATE);
+        $bulk->send();
+
+        // Change the document, so the next update is not a noop
+        $current = $index->addDocument(new Document('1', ['name' => 'Reed Richards']))->getData();
+        $data->setSequenceNumber($current['_seq_no']);
+        $data->setPrimaryTerm($current['_primary_term']);
+
+        $bulk = new Bulk($client);
+        $bulk->addData($data, Action::OP_TYPE_UPDATE);
+
+        $this->assertTrue($bulk->send()->isOk());
+        $this->assertSame('Mister Fantastic', $index->getDocument('1')->get('name'));
+
+        // The sequence number is outdated now, so the same update has to be reported as a conflict
+        $bulk = new Bulk($client);
+        $bulk->addData($data, Action::OP_TYPE_UPDATE);
+
+        try {
+            $bulk->send();
+            $this->fail('Expected a version conflict');
+        } catch (ResponseException $e) {
+            $this->assertSame(409, $e->getResponseSet()->getBulkResponses()[0]->getData()['status']);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{Document|Script}>
+     */
+    public static function retryPayloadProvider(): iterable
+    {
+        yield 'document' => [new Document('1', ['name' => 'Mister Fantastic'])];
+        yield 'script' => [new Script('ctx._source.name = "Mister Fantastic"', null, null, '1')];
+    }
+
+    #[Group('unit')]
     public function testSetShardTimeout(): void
     {
         $bulk = new Bulk($this->_getClient());
