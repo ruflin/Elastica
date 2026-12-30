@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elastica\Test;
 
+use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Elastica\Bulk;
 use Elastica\Bulk\Action;
 use Elastica\Bulk\Action\AbstractDocument;
@@ -11,12 +12,14 @@ use Elastica\Bulk\Action\CreateDocument;
 use Elastica\Bulk\Action\IndexDocument;
 use Elastica\Bulk\Action\UpdateDocument;
 use Elastica\Bulk\Response;
+use Elastica\Bulk\ResponseSet;
 use Elastica\Client;
 use Elastica\Document;
 use Elastica\Exception\Bulk\ResponseException;
 use Elastica\Exception\InvalidException;
 use Elastica\Exception\NotFoundException;
 use Elastica\Exception\RequestEntityTooLargeException;
+use Elastica\Index;
 use Elastica\Response as ElasticaResponse;
 use Elastica\Script\Script;
 use Elastica\Test\Base as BaseTest;
@@ -633,6 +636,95 @@ class BulkTest extends BaseTest
         $this->assertEquals($subField2['field_2'], $doc->getData()['sub_field_2'][0]['field_2']);
     }
 
+    #[Group('functional')]
+    #[DataProvider('autoPopulatedOpTypeProvider')]
+    public function testAutoPopulatedDocumentCanBeSentAgain(string $opType): void
+    {
+        $index = $this->_createIndex();
+        $document = (new Document('1', ['name' => 'first']))->setAutoPopulate();
+        $index->addDocument($document);
+
+        // The second round uses the version params of the first bulk response.
+        foreach (['second' => 2, 'third' => 3] as $name => $version) {
+            $document->setData(['name' => $name]);
+
+            $response = $this->sendInBulk($index, $document, $opType);
+
+            $this->assertTrue($response->isOk());
+            $this->assertSame($version, $document->getVersion());
+            $this->assertSame(['name' => $name], $index->getDocument('1')->getData());
+        }
+    }
+
+    #[Group('functional')]
+    #[DataProvider('autoPopulatedOpTypeProvider')]
+    public function testStaleAutoPopulatedDocumentFailsWithVersionConflict(string $opType): void
+    {
+        $index = $this->_createIndex();
+        $document = (new Document('1', ['name' => 'first']))->setAutoPopulate();
+        $index->addDocument($document);
+        $index->addDocument(new Document('1', ['name' => 'changed by someone else']));
+
+        $document->setData(['name' => 'stale']);
+        $this->assertBulkItemConflict($index, $document, $opType);
+
+        $this->assertSame(['name' => 'changed by someone else'], $index->getDocument('1')->getData());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function autoPopulatedOpTypeProvider(): iterable
+    {
+        yield 'index' => [Action::OP_TYPE_INDEX];
+        yield 'update' => [Action::OP_TYPE_UPDATE];
+    }
+
+    #[Group('functional')]
+    public function testCreateWithAutoPopulatedDocument(): void
+    {
+        $index = $this->_createIndex();
+        $document = (new Document('1', ['name' => 'first']))->setAutoPopulate();
+        $index->addDocument($document);
+
+        $this->assertBulkItemConflict($index, $document, Action::OP_TYPE_CREATE);
+
+        $index->deleteById('1');
+
+        $this->assertTrue($this->sendInBulk($index, $document, Action::OP_TYPE_CREATE)->isOk());
+    }
+
+    #[Group('functional')]
+    public function testExternalVersionWithAutoPopulatedDocument(): void
+    {
+        $index = $this->_createIndex();
+        $document = (new Document('1', ['name' => 'first']))->setAutoPopulate();
+        $index->addDocument($document);
+
+        $document->setParam('version_type', 'external');
+        $document->setVersion(10);
+
+        $this->assertTrue($this->sendInBulk($index, $document, Action::OP_TYPE_INDEX)->isOk());
+        $this->assertSame(10, $index->getDocument('1')->getVersion());
+
+        // Version 10 is already stored.
+        $this->assertBulkItemConflict($index, $document, Action::OP_TYPE_INDEX);
+    }
+
+    #[Group('functional')]
+    public function testVersionSetByUserOnUpdateIsRejected(): void
+    {
+        $index = $this->_createIndex();
+        $document = (new Document('1', ['name' => 'first']))->setAutoPopulate();
+        $index->addDocument($document);
+        $document->setVersion(5);
+
+        $this->expectException(ClientResponseException::class);
+        $this->expectExceptionMessage('Update requests do not support versioning');
+
+        $this->sendInBulk($index, $document, Action::OP_TYPE_UPDATE);
+    }
+
     #[Group('unit')]
     public function testGetPath(): void
     {
@@ -824,5 +916,27 @@ class BulkTest extends BaseTest
 
         $this->expectException(RequestEntityTooLargeException::class);
         $bulk->send();
+    }
+
+    private function sendInBulk(Index $index, Document $document, string $opType): ResponseSet
+    {
+        $bulk = new Bulk($index->getClient());
+        $bulk->setIndex($index);
+        $bulk->addDocument($document, $opType);
+
+        return $bulk->send();
+    }
+
+    private function assertBulkItemConflict(Index $index, Document $document, string $opType): void
+    {
+        try {
+            $this->sendInBulk($index, $document, $opType);
+            $this->fail('A version conflict was expected.');
+        } catch (ResponseException $e) {
+            $responses = $e->getResponseSet()->getBulkResponses();
+            $this->assertCount(1, $responses);
+            $this->assertSame(409, $responses[0]->getData()['status']);
+            $this->assertSame('version_conflict_engine_exception', $responses[0]->getFullError()['type']);
+        }
     }
 }

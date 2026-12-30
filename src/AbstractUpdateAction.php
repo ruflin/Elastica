@@ -20,6 +20,13 @@ class AbstractUpdateAction extends Param
     protected $_upsert;
 
     /**
+     * Version params copied from a response by `setVersionParams()`, to tell them apart from values set by the user.
+     *
+     * @var array<string, int>
+     */
+    private array $_responseVersionParams = [];
+
+    /**
      * Sets the id of the document.
      *
      * @return $this
@@ -79,17 +86,33 @@ class AbstractUpdateAction extends Param
     {
         if (isset($responseData['_version'])) {
             $this->setVersion($responseData['_version']);
+            $this->_responseVersionParams['version'] = $this->getVersion();
         }
 
         if (isset($responseData['_seq_no'])) {
             $this->setSequenceNumber($responseData['_seq_no']);
+            $this->_responseVersionParams['if_seq_no'] = $this->getSequenceNumber();
         }
 
         if (isset($responseData['_primary_term'])) {
             $this->setPrimaryTerm($responseData['_primary_term']);
+            $this->_responseVersionParams['if_primary_term'] = $this->getPrimaryTerm();
         }
 
         return $this;
+    }
+
+    /**
+     * Whether the current value of a version param (`version`, `if_seq_no` or `if_primary_term`) was copied from a
+     * response by `setVersionParams()` and not changed since.
+     *
+     * @internal
+     */
+    public function isVersionParamFromResponse(string $key): bool
+    {
+        return isset($this->_responseVersionParams[$key])
+            && $this->hasParam($key)
+            && $this->getParam($key) === $this->_responseVersionParams[$key];
     }
 
     /**
