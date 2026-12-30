@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+* `MatchPhrase` and `MatchPhrasePrefix` now preserve scalar query values when field parameters such as boost, analyzer or max expansions are added [#2368](https://github.com/ruflin/Elastica/pull/2368).
 * `MatchQuery` now preserves scalar query values when field parameters such as boost or analyser are added [#1257](https://github.com/ruflin/Elastica/issues/1257) [#2342](https://github.com/ruflin/Elastica/pull/2342).
 * `Elastica\Search::count()` now honours the options set on the `Search` object, for example `routing`, `ignore_unavailable` and `search_type`, instead of silently ignoring them, so counts can change for searches that set them. `scroll`, `scroll_id`, `from`, `size` and `filter_path` are still ignored [#2362](https://github.com/ruflin/Elastica/pull/2362).
 * Fixed `Elastica\Search::count()` silently dropping the `search_type=query_then_fetch` option due to a malformed array literal that wrapped it in a numeric-keyed sub-array [#2302](https://github.com/ruflin/Elastica/pull/2302).

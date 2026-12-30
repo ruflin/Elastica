@@ -7,6 +7,7 @@ namespace Elastica\Test\Query;
 use Elastica\Document;
 use Elastica\Query\MatchPhrasePrefix;
 use Elastica\Test\Base as BaseTest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -14,6 +15,79 @@ use PHPUnit\Framework\Attributes\Group;
  */
 class MatchPhrasePrefixTest extends BaseTest
 {
+    #[Group('unit')]
+    #[DataProvider('scalarValueProvider')]
+    public function testFieldParamsAfterScalarConstructor(bool|int|string $value): void
+    {
+        $query = new MatchPhrasePrefix('title', $value);
+        $this->assertSame($query, $query->setFieldBoost('title', 2.0));
+        $query->setFieldAnalyzer('title', 'simple');
+
+        $this->assertSame([
+            'match_phrase_prefix' => ['title' => ['query' => $value, 'boost' => 2.0, 'analyzer' => 'simple']],
+        ], $query->toArray());
+    }
+
+    #[Group('unit')]
+    #[DataProvider('scalarValueProvider')]
+    public function testFieldParamsAfterSetField(bool|int|string $value): void
+    {
+        $query = new MatchPhrasePrefix();
+        $query->setField('title', $value);
+        $query->setFieldBoost('title', 2.0);
+
+        $this->assertSame([
+            'match_phrase_prefix' => ['title' => ['query' => $value, 'boost' => 2.0]],
+        ], $query->toArray());
+    }
+
+    #[Group('unit')]
+    #[DataProvider('scalarValueProvider')]
+    public function testFieldMaxExpansionsAfterScalarValue(bool|int|string $value): void
+    {
+        $query = new MatchPhrasePrefix('title', $value);
+        $query->setFieldMaxExpansions('title', 10);
+
+        $this->assertSame([
+            'match_phrase_prefix' => ['title' => ['query' => $value, 'max_expansions' => 10]],
+        ], $query->toArray());
+    }
+
+    /**
+     * @return iterable<string, array{bool|int|string}>
+     */
+    public static function scalarValueProvider(): iterable
+    {
+        yield 'string' => ['text'];
+        yield 'empty string' => [''];
+        yield 'string zero' => ['0'];
+        yield 'integer zero' => [0];
+        yield 'false' => [false];
+    }
+
+    #[Group('unit')]
+    public function testFieldQueryReplacesScalarValue(): void
+    {
+        $query = new MatchPhrasePrefix('title', 'text');
+        $query->setFieldQuery('title', 'replacement');
+
+        $this->assertSame([
+            'match_phrase_prefix' => ['title' => ['query' => 'replacement']],
+        ], $query->toArray());
+    }
+
+    #[Group('unit')]
+    public function testFieldParamsAreMergedIntoArrayValue(): void
+    {
+        $query = new MatchPhrasePrefix('title', ['query' => 'text', 'analyzer' => 'simple']);
+        $query->setFieldBoost('title', 2.0);
+        $query->setFieldMaxExpansions('title', 10);
+
+        $this->assertSame([
+            'match_phrase_prefix' => ['title' => ['query' => 'text', 'analyzer' => 'simple', 'boost' => 2.0, 'max_expansions' => 10]],
+        ], $query->toArray());
+    }
+
     #[Group('unit')]
     public function testToArray(): void
     {
