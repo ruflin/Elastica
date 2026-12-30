@@ -796,6 +796,26 @@ class IndexTest extends BaseTest
     }
 
     #[Group('functional')]
+    public function testForcemergeForwardsArgsToRequest(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['foo' => 'bar']));
+        $index->refresh();
+
+        $index->forcemerge(['max_num_segments' => 1, 'flush' => 'true']);
+
+        $lastRequest = $index->getClient()->getLastRequest();
+        $this->assertNotNull($lastRequest);
+
+        \parse_str($lastRequest->getUri()->getQuery(), $query);
+
+        // Without the fix the additional arguments are silently dropped by
+        // a malformed array_merge() call in Index::forcemerge().
+        $this->assertSame('1', $query['max_num_segments'] ?? null);
+        $this->assertSame('true', $query['flush'] ?? null);
+    }
+
+    #[Group('functional')]
     public function testAnalyze(): void
     {
         $index = $this->_createIndex();
@@ -1047,5 +1067,42 @@ class IndexTest extends BaseTest
             $lastRequest->getUri()->getPath(),
             'Index::refresh() must target the specific index, not the whole cluster'
         );
+    }
+
+    #[Group('functional')]
+    public function testClearCacheTargetsIndexAndNotCluster(): void
+    {
+        $index = $this->_createIndex();
+
+        $response = $index->clearCache();
+
+        $this->assertTrue($response->isOk());
+
+        $lastRequest = $index->getClient()->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $lastRequest);
+        $this->assertSame(
+            \sprintf('/%s/_cache/clear', $index->getName()),
+            $lastRequest->getUri()->getPath(),
+            'Index::clearCache() must target the specific index, not the whole cluster'
+        );
+    }
+
+    #[Group('functional')]
+    public function testFlushTargetsIndexAndForwardsOptions(): void
+    {
+        $index = $this->_createIndex();
+
+        $response = $index->flush(['force' => true]);
+
+        $this->assertTrue($response->isOk());
+
+        $lastRequest = $index->getClient()->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $lastRequest);
+        $this->assertSame(
+            \sprintf('/%s/_flush', $index->getName()),
+            $lastRequest->getUri()->getPath(),
+            'Index::flush() must target the specific index, not the whole cluster'
+        );
+        $this->assertSame('force=true', $lastRequest->getUri()->getQuery());
     }
 }

@@ -16,6 +16,7 @@ Guidance for AI agents working in this repository.
     [Bug fixes](#bug-fixes).
   - Update `CHANGELOG.md` for every functional change (test-only changes excluded); see [Changelog](#changelog).
   - Open pull requests against `9.x` (the default branch) from a feature branch. Never push to `9.x` directly (see `CONTRIBUTING.md`).
+  - Releases: follow [Releasing](CONTRIBUTING.md#releasing). Pushing the tag and creating the GitHub release are outward-facing, so ask the user first.
   - Keep pull requests as small as possible: one change per PR. Split larger work into a series of small, independently reviewable PRs. For example, land a refactor separately from the feature that needs it, and keep unrelated cleanups out of feature PRs.
 
 ## Environment
@@ -150,6 +151,27 @@ that too rather than claiming the check.
 - Match the style of existing entries and link the PR or issue, for example
   `* Added support for ... [#2293](https://github.com/ruflin/Elastica/pull/2293)`.
   If the PR number isn't known yet, add the link once the PR is open.
+
+## Reviewing a pull request
+
+CI covers coding style, Rector, PHPStan and PHPUnit. Don't re-check those.
+Verify the following by hand and report each item as pass, fail or not
+applicable (the human-facing rules are in `CONTRIBUTING.md`):
+
+- Targets `9.x` from a feature branch and is one focused change.
+- `CHANGELOG.md` has an entry under `[Unreleased]` in the matching heading,
+  linking the PR. Test-only changes are exempt.
+- Every changed behaviour has a test. Each test declares exactly one
+  `#[Group]`, functional tests are used where Elasticsearch behaviour
+  matters, and tests calling deprecated APIs use `hideDeprecated()`.
+- Bug fixes: the description states the test failed without the fix and
+  passes with it, quoting the failing message. Exempt fixes say so.
+- Backward compatibility: no new `final`, narrowed visibility, or removed or
+  retyped public API unless listed under `Backward Compatibility Breaks`
+  with the rationale in the description.
+- No syntax or functions newer than PHP 8.1.
+- No new entries in `phpstan-baseline.neon`.
+- New code matches the existing API design and the `src/` to `tests/` layout.
 
 ## Configuration files
 
