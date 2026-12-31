@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elastica\Test;
 
+use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Elastic\Elasticsearch\Response\Elasticsearch;
 use Elastic\Elasticsearch\Transport\Adapter\AdapterOptions;
 use Elastic\Transport\Exception\NoNodeAvailableException;
@@ -752,6 +753,119 @@ class ClientFunctionalTest extends BaseTest
         $this->assertEquals(20, $data['field2']);
         $this->assertArrayNotHasKey('field3', $data);
         $this->assertArrayNotHasKey('field4', $data);
+    }
+
+    #[DataProvider('updatePayloadProvider')]
+    public function testUpdateDocumentWithOutdatedSequenceNumber(Document|Script $data): void
+    {
+        $index = $this->_createIndex();
+        $first = $index->addDocument(new Document('1', ['field' => 'first']))->getData();
+        $index->addDocument(new Document('1', ['field' => 'second']));
+
+        // The first document in a shard has the sequence number 0
+        $this->assertSame(0, $first['_seq_no']);
+        $data->setSequenceNumber($first['_seq_no']);
+        $data->setPrimaryTerm($first['_primary_term']);
+
+        try {
+            $index->updateDocument($data);
+            $this->fail('An update with an outdated sequence number must be rejected');
+        } catch (ClientResponseException $e) {
+            $this->assertSame(409, $e->getResponse()->getStatusCode());
+        }
+
+        $this->assertSame('second', $index->getDocument('1')->get('field'));
+    }
+
+    #[DataProvider('updatePayloadProvider')]
+    public function testUpdateDocumentWithCurrentSequenceNumber(Document|Script $data): void
+    {
+        $index = $this->_createIndex();
+        $current = $index->addDocument(new Document('1', ['field' => 'first']))->getData();
+
+        $data->setSequenceNumber($current['_seq_no']);
+        $data->setPrimaryTerm($current['_primary_term']);
+
+        $this->assertTrue($index->updateDocument($data)->isOk());
+        $this->assertSame('updated', $index->getDocument('1')->get('field'));
+    }
+
+    /**
+     * @return iterable<string, array{Document|Script}>
+     */
+    public static function updatePayloadProvider(): iterable
+    {
+        yield 'document' => [new Document('1', ['field' => 'updated'])];
+        yield 'script' => [new Script('ctx._source.field = "updated"', null, null, '1')];
+    }
+
+    public function testUpdateFetchedDocumentDetectsConcurrentChange(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['field' => 'first']));
+
+        $document = $index->getDocument('1');
+        $index->addDocument(new Document('1', ['field' => 'second']));
+
+        $this->expectException(ClientResponseException::class);
+        $this->expectExceptionCode(409);
+
+        $index->updateDocument($document->set('field', 'updated'));
+    }
+
+    public function testUpdateAutoPopulatedDocumentRepeatedly(): void
+    {
+        $index = $this->_createIndex();
+
+        $document = new Document('1', ['field' => 0]);
+        $document->setAutoPopulate();
+        $index->addDocument($document);
+
+        foreach ([1, 2] as $value) {
+            $index->updateDocument($document->set('field', $value));
+        }
+
+        $this->assertSame(2, $index->getDocument('1')->get('field'));
+    }
+
+    /**
+     * Elasticsearch rejects `if_seq_no` next to an upsert or `retry_on_conflict`.
+     *
+     * @param callable(Document): mixed $configure
+     */
+    #[DataProvider('optionsRejectedWithConcurrencyControlProvider')]
+    public function testUpdateFetchedDocumentWithOptionsRejectedNextToConcurrencyControl(callable $configure): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['field' => 'first']));
+
+        // Values copied from the response are left out
+        $document = $index->getDocument('1')->set('field', 'updated');
+        $configure($document);
+        $this->assertTrue($index->updateDocument($document)->isOk());
+        $this->assertSame('updated', $index->getDocument('1')->get('field'));
+
+        // Values set by the user are sent
+        $current = $index->getDocument('1');
+        $document = new Document('1', ['field' => 'again']);
+        $document->setSequenceNumber($current->getSequenceNumber());
+        $document->setPrimaryTerm($current->getPrimaryTerm());
+        $configure($document);
+
+        $this->expectException(ClientResponseException::class);
+        $this->expectExceptionCode(400);
+
+        $index->updateDocument($document);
+    }
+
+    /**
+     * @return iterable<string, array{callable(Document): mixed}>
+     */
+    public static function optionsRejectedWithConcurrencyControlProvider(): iterable
+    {
+        yield 'upsert' => [static fn (Document $document) => $document->setUpsert(['field' => 'upsert'])];
+        yield 'doc_as_upsert' => [static fn (Document $document) => $document->setDocAsUpsert(true)];
+        yield 'retry_on_conflict' => [static fn (Document $document) => $document->setRetryOnConflict(3)];
     }
 
     public function testAddDocumentsWithoutIds(): void
