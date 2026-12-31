@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
-* Bulk index actions now preserve external version `0` [#2377](https://github.com/ruflin/Elastica/issues/2377).
+* Bulk index actions now preserve external version `0` [#2377](https://github.com/ruflin/Elastica/issues/2377) [#2381](https://github.com/ruflin/Elastica/pull/2381).
 * `MatchPhrase` and `MatchPhrasePrefix` now preserve scalar query values when field parameters such as boost, analyzer or max expansions are added [#2368](https://github.com/ruflin/Elastica/pull/2368).
 * `MatchQuery` now preserves scalar query values when field parameters such as boost or analyser are added [#1257](https://github.com/ruflin/Elastica/issues/1257) [#2342](https://github.com/ruflin/Elastica/pull/2342).
 * `Elastica\Search::count()` now honours the options set on the `Search` object, for example `routing`, `ignore_unavailable` and `search_type`, instead of silently ignoring them, so counts can change for searches that set them. `scroll`, `scroll_id`, `from`, `size` and `filter_path` are still ignored [#2362](https://github.com/ruflin/Elastica/pull/2362).
