@@ -163,7 +163,7 @@ class MoreLikeThis extends AbstractQuery
 
         // If _id is provided, perform MLT on an existing document from the index
         // If _source is provided, perform MLT on a document provided as an input
-        if (!empty($array['more_like_this']['like']['_id'])) {
+        if ('' !== (string) ($array['more_like_this']['like']['_id'] ?? '')) {
             $doc = $array['more_like_this']['like'];
             $doc = \array_intersect_key($doc, ['_index' => 1, '_id' => 1]);
             $array['more_like_this']['like'] = $doc;

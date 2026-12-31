@@ -281,6 +281,18 @@ class MoreLikeThisTest extends BaseTest
     }
 
     #[Group('unit')]
+    public function testToArrayForIdZero(): void
+    {
+        $query = new MoreLikeThis();
+        $query->setLike(new Document('0', [], 'index'));
+
+        $this->assertEquals(
+            ['more_like_this' => ['like' => ['_id' => '0', '_index' => 'index']]],
+            $query->toArray()
+        );
+    }
+
+    #[Group('unit')]
     public function testToArrayForSource(): void
     {
         $query = new MoreLikeThis();
