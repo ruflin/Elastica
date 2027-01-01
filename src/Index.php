@@ -881,11 +881,13 @@ class Index implements SearchableInterface
     }
 
     /**
-     * Returns the external versioning and optimistic concurrency control options for an index request.
+     * Returns the versioning and optimistic concurrency control options for an index request.
      *
-     * Elasticsearch rejects a version for internal versioning, and `if_seq_no`/`if_primary_term` next to an external
-     * version. In the second case values copied from an earlier response are left out, because the user asked for external
-     * versioning. Values set by the user are always sent, so that Elasticsearch reports the invalid combination.
+     * Elasticsearch rejects a version for internal versioning, and `if_seq_no`/`if_primary_term` next to a version.
+     * Values copied from an earlier response are left out when they would cause a conflict: an internal version from a
+     * response is never sent, and response `if_seq_no`/`if_primary_term` are left out when the user asks for external
+     * versioning. Values set by the user are always sent, so that Elasticsearch reports the mistake instead of
+     * indexing the document without the requested check.
      *
      * 0 is a valid version and sequence number, so these keys cannot be read with `getOptions()`.
      *
@@ -894,17 +896,19 @@ class Index implements SearchableInterface
     private function _getVersionOptions(Document $doc): array
     {
         $options = [];
+        $versionType = $doc->hasParam('version_type') ? $doc->getParam('version_type') : null;
+        $isInternal = 'internal' === ($versionType ?? 'internal');
 
-        if ($doc->hasParam('version_type') && 'internal' !== $doc->getParam('version_type')) {
-            $options['version_type'] = $doc->getParam('version_type');
+        if (null !== $versionType) {
+            $options['version_type'] = $versionType;
+        }
 
-            if ($doc->hasVersion()) {
-                $options['version'] = $doc->getVersion();
-            }
+        if ($doc->hasVersion() && !($isInternal && $doc->isVersionParamFromResponse('version'))) {
+            $options['version'] = $doc->getVersion();
+        }
 
-            if ($doc->isVersionParamFromResponse('if_seq_no') && $doc->isVersionParamFromResponse('if_primary_term')) {
-                return $options;
-            }
+        if (!$isInternal && $doc->isVersionParamFromResponse('if_seq_no') && $doc->isVersionParamFromResponse('if_primary_term')) {
+            return $options;
         }
 
         if ($doc->hasSequenceNumber()) {
