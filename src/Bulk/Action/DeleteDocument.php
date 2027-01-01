@@ -24,8 +24,11 @@ class DeleteDocument extends AbstractDocument
         ]);
 
         // Elasticsearch requires a version for external versioning, but rejects it for internal versioning. Documents
-        // loaded from Elasticsearch have a version too. 0 is a valid external version, but `getOptions()` filters it out.
-        if ($action->hasVersion() && 'internal' !== ($metadata['version_type'] ?? 'internal')) {
+        // loaded from Elasticsearch have a version too, which is left out. A version set by the user is always sent, so
+        // that Elasticsearch reports it instead of deleting the document without the requested check.
+        // 0 is a valid external version, but `getOptions()` filters it out.
+        $isInternal = 'internal' === ($metadata['version_type'] ?? 'internal');
+        if ($action->hasVersion() && !($isInternal && $action->isVersionParamFromResponse('version'))) {
             $metadata['version'] = $action->getVersion();
         }
 
