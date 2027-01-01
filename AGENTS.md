@@ -128,12 +128,21 @@ traits for reuse.
 Every bug fix needs a regression test in the same PR, and you must verify that
 the test was red before the fix and is green with it:
 
-1. Write the test and run it against the unfixed `src/`. Revert only `src/`
-   (for example `git checkout 9.x -- src/`, or set the fix aside in a temporary
-   WIP commit; never bare `git stash`).
+1. Write the test and run it against the unfixed `src/`. Commit the fix first
+   (a temporary WIP commit is fine; never bare `git stash`), then revert only
+   your branch's own change to `src/`:
+
+   ```bash
+   git fetch origin 9.x
+   git restore --source="$(git merge-base origin/9.x HEAD)" -- src/
+   ```
+
+   In a fork, use the `upstream` remote instead of `origin`. Don't take `src/`
+   from the local `9.x` branch: it is often stale, especially in worktrees, and
+   would silently revert fixes that have since been merged.
 2. Confirm it fails because of the bug, with an assertion on the wrong
    behaviour, not because of a syntax error, missing fixture or setup problem.
-3. Restore the fix and confirm the test passes.
+3. Restore the fix with `git restore src/` and confirm the test passes.
 4. In the PR description, state that the test failed without the fix and passes
    with it, and quote the failing message in one line.
 
