@@ -152,7 +152,7 @@ class FunctionScore extends AbstractQuery
             $functionParams['multi_value_mode'] = $multiValueMode;
         }
 
-        return $this->addFunction($function, $functionParams, $filter, $weight);
+        return $this->addFunction($function, $this->_keyedByField($functionParams), $filter, $weight);
     }
 
     /**
