@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elastica\Query;
 
+use Elastica\FieldMapTrait;
 use Elastica\Script\AbstractScript;
 use Elastica\Script\ScriptFields;
 
@@ -16,6 +17,8 @@ use Elastica\Script\ScriptFields;
  */
 class InnerHits extends AbstractQuery
 {
+    use FieldMapTrait;
+
     public function toArray()
     {
         $array = parent::toArray();
@@ -26,7 +29,7 @@ class InnerHits extends AbstractQuery
             $array['inner_hits'] = new \stdClass();
         }
 
-        return $array['inner_hits'];
+        return \is_array($array['inner_hits']) ? $this->_keepSearchFieldMaps($array['inner_hits']) : $array['inner_hits'];
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elastica\Aggregation;
 
+use Elastica\FieldMapTrait;
 use Elastica\Script\AbstractScript;
 use Elastica\Script\ScriptFields;
 
@@ -14,6 +15,8 @@ use Elastica\Script\ScriptFields;
  */
 class TopHits extends AbstractAggregation
 {
+    use FieldMapTrait;
+
     public function toArray(): array
     {
         $array = parent::toArray();
@@ -22,6 +25,8 @@ class TopHits extends AbstractAggregation
         // will be like {"top_hits":[]} instead of {"top_hits":{}}
         if (empty($array['top_hits'])) {
             $array['top_hits'] = new \stdClass();
+        } else {
+            $array['top_hits'] = $this->_keepSearchFieldMaps($array['top_hits']);
         }
 
         return $array;
