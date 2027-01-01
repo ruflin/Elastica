@@ -194,8 +194,9 @@ class MoreLikeThis extends AbstractQuery
         if (!empty($document['_id'])) {
             return \array_intersect_key($document, ['_index' => 1, '_id' => 1, 'routing' => 1]);
         }
-        if (!empty($document['_source'])) {
-            $document['doc'] = $document['_source'];
+        if (isset($document['_source'])) {
+            // An empty source has to be encoded as a JSON object, not as a list
+            $document['doc'] = [] === $document['_source'] ? new \stdClass() : $document['_source'];
             unset($document['_id'], $document['_source'], $document['if_seq_no'], $document['if_primary_term']);
         }
 
