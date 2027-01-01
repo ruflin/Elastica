@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Elastica\Query;
 
 use Elastica\Document;
+use Elastica\Exception\InvalidException;
 
 /**
  * More Like This query.
@@ -36,6 +37,11 @@ class MoreLikeThis extends AbstractQuery
      */
     public function setLike($like): self
     {
+        // The only valid non-list array is a single raw document, which needs an ID or a source.
+        if (\is_array($like) && !\array_is_list($like) && !isset($like['_id']) && !isset($like['doc']) && !isset($like['_source'])) {
+            throw new InvalidException('Like must be a list or a single document. Use array_values() to reindex the list.');
+        }
+
         return $this->setParam('like', $like);
     }
 

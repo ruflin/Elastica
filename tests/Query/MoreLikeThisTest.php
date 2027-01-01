@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Elastica\Test\Query;
 
 use Elastica\Document;
+use Elastica\Exception\InvalidException;
 use Elastica\Index;
 use Elastica\Mapping;
 use Elastica\Query;
@@ -12,6 +13,7 @@ use Elastica\Query\BoolQuery;
 use Elastica\Query\MoreLikeThis;
 use Elastica\Query\Term;
 use Elastica\Test\Base as BaseTest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -225,6 +227,64 @@ class MoreLikeThisTest extends BaseTest
 
         $data = $query->toArray();
         $this->assertEquals(' hello world', $data['more_like_this']['like']);
+    }
+
+    /**
+     * @param array<int|string, mixed> $like
+     */
+    #[Group('unit')]
+    #[DataProvider('invalidLikeProvider')]
+    public function testSetLikeRejectsNonListArrays(array $like): void
+    {
+        $query = new MoreLikeThis();
+        $query->setLike('existing');
+
+        try {
+            $query->setLike($like);
+            $this->fail('Expected an InvalidException.');
+        } catch (InvalidException $e) {
+            $this->assertSame('Like must be a list or a single document. Use array_values() to reindex the list.', $e->getMessage());
+        }
+
+        $this->assertSame('existing', $query->getParam('like'));
+    }
+
+    /**
+     * @return iterable<string, array{array<int|string, mixed>}>
+     */
+    public static function invalidLikeProvider(): iterable
+    {
+        yield 'gaps' => [[0 => 'foo', 2 => 'bar']];
+        yield 'not starting at zero' => [[1 => 'foo']];
+        yield 'string keys' => [['first' => 'foo', 'second' => 'bar']];
+        yield 'documents with gaps' => [[1 => new Document('1', [], 'index')]];
+    }
+
+    /**
+     * @param array<int|string, mixed> $like
+     * @param array<int|string, mixed> $expected
+     */
+    #[Group('unit')]
+    #[DataProvider('validLikeProvider')]
+    public function testSetLikeAcceptsListsAndRawDocuments(array $like, array $expected): void
+    {
+        $query = new MoreLikeThis();
+        $query->setLike($like);
+
+        $this->assertSame(['more_like_this' => ['like' => $expected]], $query->toArray());
+    }
+
+    /**
+     * @return iterable<string, array{array<int|string, mixed>, array<int|string, mixed>}>
+     */
+    public static function validLikeProvider(): iterable
+    {
+        yield 'empty list' => [[], []];
+        yield 'list' => [['foo', 'bar'], ['foo', 'bar']];
+        yield 'reindexed list' => [\array_values([0 => 'foo', 2 => 'bar']), ['foo', 'bar']];
+        yield 'raw document with an ID' => [['_index' => 'index', '_id' => '1'], ['_index' => 'index', '_id' => '1']];
+        yield 'raw document with a doc' => [['_index' => 'index', 'doc' => ['foo' => 'bar']], ['_index' => 'index', 'doc' => ['foo' => 'bar']]];
+        yield 'raw document with a source' => [['_index' => 'index', '_source' => ['foo' => 'bar']], ['_index' => 'index', 'doc' => ['foo' => 'bar']]];
     }
 
     #[Group('unit')]
