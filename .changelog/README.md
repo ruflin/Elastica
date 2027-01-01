@@ -1,8 +1,10 @@
 # Changelog fragments
 
-Every functional change adds one file to this directory instead of editing
-`CHANGELOG.md`, so pull requests don't conflict with each other. The files are
-moved into `CHANGELOG.md` when a release is prepared.
+To avoid merge conflicts in `CHANGELOG.md`, functional changes can add a small
+file to this directory instead of editing `CHANGELOG.md` directly. During the
+transition period, direct entries under `[Unreleased]` in `CHANGELOG.md` are
+also still accepted; both are merged into `CHANGELOG.md` when a release is
+prepared.
 
 ## Adding an entry
 

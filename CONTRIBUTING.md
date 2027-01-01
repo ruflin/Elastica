@@ -9,9 +9,10 @@ See [`AGENTS.md`](./AGENTS.md) for a concise overview of the project's
 architecture, key commands and testing requirements; both human contributors
 and AI agents are expected to follow it.
 
-All functional changes must be documented with a changelog fragment, a small
-file in [`.changelog/`](./.changelog/README.md). Don't edit `CHANGELOG.md`
-directly. Test-only changes are exempt.
+All functional changes must be documented in the changelog: either as a
+fragment file in [`.changelog/`](./.changelog/README.md) (preferred, to avoid
+merge conflicts) or directly under `[Unreleased]` in `CHANGELOG.md`. Test-only
+changes are exempt.
 
 ## Issues
 
@@ -120,8 +121,9 @@ minor release (`9.1.0`); a release with only fixes is a patch release.
    request was merged after you ran the command, run it again on the latest
    `9.x` first; otherwise that change is in the tag but not in the release
    section. Pull requests with a fragment can be merged again as soon as the
-   release pull request is merged. Hold back those that still edit
-   `CHANGELOG.md` until they use a fragment.
+   release pull request is merged. Pull requests that edit `CHANGELOG.md`
+   directly should wait until the release pull request is merged so they don't
+   conflict with it.
 4. Create a signed tag without a `v` prefix on the merge commit and push it:
    `git tag -s X.Y.Z -m X.Y.Z <merge-commit> && git push origin X.Y.Z`.
 5. Create the GitHub release with the changelog section as notes, followed by
@@ -200,10 +202,12 @@ If you encounter GPG keyserver or network connectivity issues:
   request description. Changes without testable behaviour (documentation,
   CI) are exempt; say so in the description.
 * **Changelog**: add a fragment to [`.changelog/`](./.changelog/README.md)
-  for any user-visible change.
+  (preferred) or an entry under `[Unreleased]` in `CHANGELOG.md` for any
+  user-visible change.
 * **Backward-compatibility breaks**: if you must break BC, document the
   rationale in the PR description and list the change in a `bc-break`
-  changelog fragment.
+  changelog fragment (or under `Backward Compatibility Breaks` in
+  `CHANGELOG.md`).
 * **Merging**: only maintainers merge pull requests; contributors should
   not merge their own PRs.
 

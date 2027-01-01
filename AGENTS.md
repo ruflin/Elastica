@@ -14,7 +14,7 @@ Guidance for AI agents working in this repository.
   - Add tests for any new or changed behaviour. Every bug fix needs a
     regression test that was seen failing without the fix; see
     [Bug fixes](#bug-fixes).
-  - Add a changelog fragment for every functional change (test-only changes excluded); see [Changelog](#changelog).
+  - Add a changelog entry (a fragment in `.changelog/` or under `[Unreleased]` in `CHANGELOG.md`) for every functional change (test-only changes excluded); see [Changelog](#changelog).
   - Open pull requests against `9.x` (the default branch) from a feature branch. Never push to `9.x` directly (see `CONTRIBUTING.md`).
   - Releases: follow [Releasing](CONTRIBUTING.md#releasing). Pushing the tag and creating the GitHub release are outward-facing, so ask the user first.
   - Keep pull requests as small as possible: one change per PR. Split larger work into a series of small, independently reviewable PRs. For example, land a refactor separately from the feature that needs it, and keep unrelated cleanups out of feature PRs.
@@ -71,7 +71,8 @@ Sources live under `src/` (PSR-4 `Elastica\\`); tests under `tests/`
 - All classes live in the `Elastica` namespace. Follow the existing public API
   design when deciding on visibility and `final`. No class in `src/` is
   currently `final`. Adding `final` or narrowing visibility is a BC break, so
-  only do it deliberately and record it in a `bc-break` changelog fragment.
+  only do it deliberately and record it in a `bc-break` changelog fragment or
+  under `Backward Compatibility Breaks` in `CHANGELOG.md`.
 - All methods, properties, and parameters typed; PHPDoc where it adds info.
 - Coding style: PHP-CS-Fixer with `@PSR2`, `@Symfony`, `@PhpCsFixer`,
   `@PHP80Migration(:risky)`, `@PHPUnit100Migration:risky` rule sets.
@@ -143,10 +144,14 @@ that too rather than claiming the check.
 
 ## Changelog
 
-- Don't edit `CHANGELOG.md`. Add a fragment `.changelog/<short-name>.<type>.md`
-  with the type `bc-break`, `added`, `changed`, `deprecated`, `removed`, `fixed`
-  or `security`; see [`.changelog/README.md`](.changelog/README.md).
-- Put breaking changes in a `bc-break` fragment, and say why in the PR
+- Prefer adding a fragment `.changelog/<short-name>.<type>.md` with the type
+  `bc-break`, `added`, `changed`, `deprecated`, `removed`, `fixed` or
+  `security`; see [`.changelog/README.md`](.changelog/README.md).
+- During the transition period, adding entries directly under `## [Unreleased]`
+  in `CHANGELOG.md` (in the matching Keep a Changelog heading) is also
+  accepted; both are merged when a release is prepared.
+- Put breaking changes in a `bc-break` fragment (or under
+  `### Backward Compatibility Breaks` in `CHANGELOG.md`), and say why in the PR
   description (see `CONTRIBUTING.md`).
 - Match the style of existing entries and link the PR or issue, for example
   `* Added support for ... [#2293](https://github.com/ruflin/Elastica/pull/2293)`.
@@ -159,15 +164,18 @@ Verify the following by hand and report each item as pass, fail or not
 applicable (the human-facing rules are in `CONTRIBUTING.md`):
 
 - Targets `9.x` from a feature branch and is one focused change.
-- `.changelog/` has a fragment of the matching type, linking the PR. Test-only changes are exempt.
+- Either `.changelog/` has a fragment of the matching type or `CHANGELOG.md`
+  has an entry under `[Unreleased]`, linking the PR. Test-only changes are
+  exempt.
 - Every changed behaviour has a test. Each test declares exactly one
   `#[Group]`, functional tests are used where Elasticsearch behaviour
   matters, and tests calling deprecated APIs use `hideDeprecated()`.
 - Bug fixes: the description states the test failed without the fix and
   passes with it, quoting the failing message. Exempt fixes say so.
 - Backward compatibility: no new `final`, narrowed visibility, or removed or
-  retyped public API unless listed in a `bc-break` changelog fragment
-  with the rationale in the description.
+  retyped public API unless listed in a `bc-break` changelog fragment or under
+  `Backward Compatibility Breaks` in `CHANGELOG.md`, with the rationale in the
+  description.
 - No syntax or functions newer than PHP 8.1.
 - No new entries in `phpstan-baseline.neon`.
 - New code matches the existing API design and the `src/` to `tests/` layout.

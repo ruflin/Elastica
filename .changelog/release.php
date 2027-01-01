@@ -127,8 +127,15 @@ if ('' === $release) {
 }
 
 $url = $unreleased['url'][0];
+$emptyHeadings = '';
+
+foreach (HEADINGS as $heading) {
+    $emptyHeadings .= "### {$heading}\n";
+}
+
 $new = "## [Unreleased]({$url}{$version}...{$unreleased['branch'][0]})\n\n"
-    ."Unreleased changes are listed in [`.changelog/`](.changelog).\n\n"
+    ."Unreleased changes may also be listed in [`.changelog/`](.changelog).\n\n"
+    .$emptyHeadings."\n"
     ."## [{$version}]({$url}{$unreleased['previous'][0]}...{$version})\n\n"
     .$release;
 

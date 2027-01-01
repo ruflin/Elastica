@@ -78,7 +78,15 @@ class ChangelogTest extends Base
 
             ## [Unreleased](https://github.com/ruflin/Elastica/compare/9.2.0...9.x)
 
-            Unreleased changes are listed in [`.changelog/`](.changelog).
+            Unreleased changes may also be listed in [`.changelog/`](.changelog).
+
+            ### Backward Compatibility Breaks
+            ### Added
+            ### Changed
+            ### Deprecated
+            ### Removed
+            ### Fixed
+            ### Security
 
             ## [9.2.0](https://github.com/ruflin/Elastica/compare/9.1.0...9.2.0)
 
@@ -101,13 +109,19 @@ class ChangelogTest extends Base
         $this->assertSame($expected, \file_get_contents($this->root.'/CHANGELOG.md'));
         $this->assertSame([$this->root.'/.changelog/README.md'], \glob($this->root.'/.changelog/*'));
 
-        // The next release starts from the section written by the first one.
+        // The next release starts from the section written by the first one and still merges direct CHANGELOG.md entries.
+        $updatedChangelog = \str_replace(
+            "### Fixed\n",
+            "### Fixed\n* Direct entry {$link}\n",
+            (string) \file_get_contents($this->root.'/CHANGELOG.md')
+        );
+        \file_put_contents($this->root.'/CHANGELOG.md', $updatedChangelog);
         $this->addFragment('d.fixed.md', '* Entry D '.self::LINK."\n");
         [$exitCode, $output] = $this->runScript('9.2.1');
 
         $this->assertSame(0, $exitCode, $output);
         $this->assertStringContainsString(
-            "compare/9.2.0...9.2.1)\n\n### Fixed\n* Entry D {$link}\n\n## [9.2.0]",
+            "compare/9.2.0...9.2.1)\n\n### Fixed\n* Direct entry {$link}\n* Entry D {$link}\n\n## [9.2.0]",
             (string) \file_get_contents($this->root.'/CHANGELOG.md')
         );
     }
