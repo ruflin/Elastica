@@ -1,0 +1,1 @@
+* `Query::create('0')` now searches for `0` instead of matching all documents. This also applies to the string `'0'` passed to `Search` and `Index` methods such as `search()`, `count()` and `deleteByQuery()`, and to `setQuery()` of `HasChild`, `HasParent` and `Rescore\Query`.
