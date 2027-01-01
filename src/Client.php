@@ -313,7 +313,7 @@ class Client implements ClientInterface
         if ($data instanceof AbstractScript) {
             $requestData = $data->toArray();
         } elseif ($data instanceof Document) {
-            $requestData = ['doc' => $data->getData()];
+            $requestData = ['doc' => Util::listToObject($data->getData())];
 
             if ($data->getDocAsUpsert()) {
                 $requestData['doc_as_upsert'] = true;
@@ -339,7 +339,7 @@ class Client implements ClientInterface
         // If an upsert document exists
         if ($data instanceof AbstractScript || $data instanceof Document) {
             if ($data->hasUpsert()) {
-                $requestData['upsert'] = $data->getUpsert()->getData();
+                $requestData['upsert'] = Util::listToObject($data->getUpsert()->getData());
             }
         }
 

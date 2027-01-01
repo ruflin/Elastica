@@ -212,7 +212,8 @@ class Bulk
     {
         foreach ($data as $row) {
             if (\is_array($row)) {
-                $opType = \key($row);
+                // A document row starting with the field "0" has an integer key.
+                $opType = (string) \key($row);
                 $metadata = \reset($row);
                 if (Action::isValidOpType($opType)) {
                     // add previous action

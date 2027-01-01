@@ -215,4 +215,15 @@ class Util
 
         return $dateTime->format('Y-m-d\TH:i:sP');
     }
+
+    /**
+     * PHP turns the field name "0" into an integer key, which json_encode() would write as a list. Use this where
+     * Elasticsearch requires an object. Empty arrays and values which are no array are returned unchanged.
+     *
+     * @internal
+     */
+    public static function listToObject(mixed $value): mixed
+    {
+        return \is_array($value) && $value && \array_is_list($value) ? (object) $value : $value;
+    }
 }

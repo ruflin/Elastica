@@ -221,7 +221,7 @@ class Index implements SearchableInterface
 
         $options += $this->_getVersionOptions($doc);
 
-        $params['body'] = $doc->getData();
+        $params['body'] = Util::listToObject($doc->getData());
         $params = \array_merge($params, $options);
 
         $response = $this->_client->toElasticaResponse($this->_client->index($params));

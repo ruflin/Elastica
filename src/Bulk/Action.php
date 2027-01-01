@@ -7,6 +7,7 @@ namespace Elastica\Bulk;
 use Elastica\Bulk;
 use Elastica\Index;
 use Elastica\JSON;
+use Elastica\Util;
 
 class Action
 {
@@ -63,7 +64,7 @@ class Action
                 }
                 $string .= '{"doc": '.$source['doc'].$docAsUpsert.'}';
             } else {
-                $string .= JSON::stringify($source, \JSON_UNESCAPED_UNICODE);
+                $string .= JSON::stringify($this->_keepJsonObjects($source), \JSON_UNESCAPED_UNICODE);
             }
             $string .= Bulk::DELIMITER;
         }
@@ -181,5 +182,25 @@ class Action
     public static function isValidOpType(?string $opType = null): bool
     {
         return \in_array($opType, self::$opTypes, true);
+    }
+
+    /**
+     * The source line and the `doc` and `upsert` of an update have to be JSON objects.
+     *
+     * @return array|\stdClass
+     */
+    private function _keepJsonObjects(array $source)
+    {
+        if (self::OP_TYPE_UPDATE !== $this->_opType) {
+            return Util::listToObject($source);
+        }
+
+        foreach (['doc', 'upsert'] as $key) {
+            if (isset($source[$key])) {
+                $source[$key] = Util::listToObject($source[$key]);
+            }
+        }
+
+        return $source;
     }
 }
