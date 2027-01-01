@@ -343,6 +343,17 @@ class Client implements ClientInterface
             }
         }
 
+        if ($data instanceof AbstractScript || $data instanceof Document) {
+            $options += $this->_getUpdateConcurrencyControlOptions($data, $requestData, $options);
+        }
+
+        // Scripts have no other options sent here, but their own value has to win over the config default
+        if ($data instanceof AbstractScript && $data->hasRetryOnConflict()) {
+            $options += ['retry_on_conflict' => $data->getRetryOnConflict()];
+        }
+
+        $options += $this->_getDefaultRetryOnConflict($data, $options);
+
         $params['body'] = $requestData;
 
         $response = $this->update(\array_merge($params, $options));
@@ -674,5 +685,65 @@ class Client implements ClientInterface
         }
 
         return (new $adapterClass())->setConfig($client, $config, $clientOptions);
+    }
+
+    /**
+     * Returns the `if_seq_no` and `if_primary_term` options for an update request.
+     *
+     * Elasticsearch rejects them next to an upsert or `retry_on_conflict`. In that case values copied from an earlier
+     * response are left out, because the user asked for the upsert or the retries but not for the check. Values set by
+     * the user are always sent, so that Elasticsearch reports the invalid combination.
+     *
+     * @param array<string, mixed> $requestData
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, int>
+     */
+    private function _getUpdateConcurrencyControlOptions(AbstractUpdateAction $data, array $requestData, array $options): array
+    {
+        $isRejected = isset($requestData['upsert']) || !empty($requestData['doc_as_upsert']) || !empty($options['retry_on_conflict']);
+
+        if ($isRejected && $data->isVersionParamFromResponse('if_seq_no') && $data->isVersionParamFromResponse('if_primary_term')) {
+            return [];
+        }
+
+        $concurrencyOptions = [];
+
+        // The first document in a shard has `_seq_no = 0`, so these keys cannot be read with `getOptions()`.
+        if ($data->hasSequenceNumber()) {
+            $concurrencyOptions['if_seq_no'] = $data->getSequenceNumber();
+        }
+        if ($data->hasPrimaryTerm()) {
+            $concurrencyOptions['if_primary_term'] = $data->getPrimaryTerm();
+        }
+
+        return $concurrencyOptions;
+    }
+
+    /**
+     * Returns the `retryOnConflict` client config as option for an update request, unless a value is already set.
+     *
+     * Elasticsearch rejects `retry_on_conflict` next to `if_seq_no` / `if_primary_term`, so the default is not applied
+     * to requests using optimistic concurrency control.
+     *
+     * @param AbstractScript|array|Document $data
+     * @param array<string, mixed>          $options
+     *
+     * @return array<string, int>
+     */
+    private function _getDefaultRetryOnConflict($data, array $options): array
+    {
+        if (isset($options['retry_on_conflict']) || isset($options['if_seq_no']) || isset($options['if_primary_term'])) {
+            return [];
+        }
+
+        // `getOptions()` filters out an explicit 0, which has to disable the default
+        if ($data instanceof AbstractUpdateAction && $data->hasRetryOnConflict()) {
+            return [];
+        }
+
+        $retry = (int) $this->getConfigValue('retryOnConflict', 0);
+
+        return $retry > 0 ? ['retry_on_conflict' => $retry] : [];
     }
 }

@@ -17,6 +17,8 @@ use Psr\Log\LoggerInterface;
  */
 class Base extends TestCase
 {
+    private static int $uniqueIdCounter = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -101,7 +103,7 @@ class Base extends TestCase
 
     protected static function buildUniqueId(): string
     {
-        return \preg_replace('/[^a-z]/i', '', \strtolower(static::class).\uniqid());
+        return \preg_replace('/[^a-z]/', '', \strtolower(static::class)).++self::$uniqueIdCounter.\bin2hex(\random_bytes(4));
     }
 
     protected function _createRenamePipeline(): void

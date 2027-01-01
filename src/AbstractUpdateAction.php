@@ -20,6 +20,13 @@ class AbstractUpdateAction extends Param
     protected $_upsert;
 
     /**
+     * Version params copied from a response by `setVersionParams()`, to tell them apart from values set by the user.
+     *
+     * @var array<string, int>
+     */
+    private array $_responseVersionParams = [];
+
+    /**
      * Sets the id of the document.
      *
      * @return $this
@@ -79,17 +86,49 @@ class AbstractUpdateAction extends Param
     {
         if (isset($responseData['_version'])) {
             $this->setVersion($responseData['_version']);
+            $this->_responseVersionParams['version'] = $this->getVersion();
         }
 
         if (isset($responseData['_seq_no'])) {
             $this->setSequenceNumber($responseData['_seq_no']);
+            $this->_responseVersionParams['if_seq_no'] = $this->getSequenceNumber();
         }
 
         if (isset($responseData['_primary_term'])) {
             $this->setPrimaryTerm($responseData['_primary_term']);
+            $this->_responseVersionParams['if_primary_term'] = $this->getPrimaryTerm();
         }
 
         return $this;
+    }
+
+    /**
+     * Removes the version parameters (`version`, `if_seq_no` and `if_primary_term`).
+     *
+     * They are only valid for the index the document was loaded from. Call this before adding a document returned by
+     * `Index::getDocument()` to another index, which otherwise fails with a version conflict.
+     *
+     * @return $this
+     */
+    public function clearVersionParams(): self
+    {
+        unset($this->_params['version'], $this->_params['if_seq_no'], $this->_params['if_primary_term']);
+        $this->_responseVersionParams = [];
+
+        return $this;
+    }
+
+    /**
+     * Whether the current value of a version param (`version`, `if_seq_no` or `if_primary_term`) was copied from a
+     * response by `setVersionParams()` and not changed since.
+     *
+     * @internal
+     */
+    public function isVersionParamFromResponse(string $key): bool
+    {
+        return isset($this->_responseVersionParams[$key])
+            && $this->hasParam($key)
+            && $this->getParam($key) === $this->_responseVersionParams[$key];
     }
 
     /**
@@ -155,7 +194,11 @@ class AbstractUpdateAction extends Param
     }
 
     /**
-     * Sets the version of a document.
+     * Sets the version of a document for use with external versioning.
+     *
+     * This needs the param `version_type` set to `external` or `external_gte`. Elasticsearch 7.0 and later reject a
+     * version without it. Use `setSequenceNumber()` and `setPrimaryTerm()` to only change a document if it was not
+     * changed in the meantime.
      *
      * @param int $version Document version
      *

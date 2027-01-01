@@ -7,6 +7,7 @@ parameters:
     paths:
         - src
         - tests
+        - .changelog/release.php
     treatPhpDocTypesAsCertain: false
     ignoreErrors:
         # we don't have different constructors for parent/child

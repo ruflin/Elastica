@@ -35,6 +35,11 @@ class IndexDocument extends AbstractDocument
             'retry_on_conflict',
         ]);
 
-        return $this->_addConcurrencyControlMetadata($action, $metadata);
+        // getOptions() filters out zero, which is a valid external version.
+        if ('internal' !== ($metadata['version_type'] ?? 'internal') && $action->hasVersion()) {
+            $metadata['version'] = $action->getVersion();
+        }
+
+        return $this->_resolveVersionConflicts($action, $this->_addConcurrencyControlMetadata($action, $metadata));
     }
 }

@@ -83,6 +83,11 @@ run-rector: composer-install
 fix-rector: composer-install
 	vendor/bin/rector process --no-progress-bar
 
+# Move the changelog fragments into CHANGELOG.md, requires VERSION=X.Y.Z
+.PHONY: changelog
+changelog:
+	php .changelog/release.php "${VERSION}"
+
 
 ##
 ## Docker commands
@@ -127,6 +132,10 @@ docker-run-rector:
 .PHONY: docker-fix-rector
 docker-fix-rector:
 	docker compose ${DOCKER_COMPOSE_OPTIONS} exec php env TERM=xterm-256color vendor/bin/rector process --no-progress-bar
+
+.PHONY: docker-changelog
+docker-changelog:
+	docker compose ${DOCKER_COMPOSE_OPTIONS} exec php env TERM=xterm-256color make changelog VERSION="${VERSION}"
 
 ## Additional commands
 

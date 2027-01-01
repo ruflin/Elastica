@@ -87,4 +87,125 @@ class AbstractDocumentTest extends BaseTest
 
         $this->assertSame(['_id' => '1', '_index' => 'index'], $action->getMetadata());
     }
+
+    /**
+     * @param array<string, int> $expected
+     */
+    #[Group('unit')]
+    #[DataProvider('responseVersionParamsProvider')]
+    public function testVersionParamsFromResponseAreNotSentTogether(string $opType, array $expected): void
+    {
+        $document = $this->createDocumentWithResponseVersionParams();
+
+        $action = AbstractDocument::create($document, $opType);
+
+        $this->assertSame(['_id' => '1', '_index' => 'index'] + $expected, $action->getMetadata());
+        $this->assertSame(3, $document->getVersion());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, int>}>
+     */
+    public static function responseVersionParamsProvider(): iterable
+    {
+        $concurrencyControl = ['if_seq_no' => 0, 'if_primary_term' => 1];
+
+        yield 'index' => [AbstractDocument::OP_TYPE_INDEX, $concurrencyControl];
+        yield 'update' => [AbstractDocument::OP_TYPE_UPDATE, $concurrencyControl];
+        yield 'delete' => [AbstractDocument::OP_TYPE_DELETE, $concurrencyControl];
+        yield 'create' => [AbstractDocument::OP_TYPE_CREATE, []];
+    }
+
+    #[Group('unit')]
+    public function testVersionParamsFromResponseSurviveFailedResponse(): void
+    {
+        $document = $this->createDocumentWithResponseVersionParams();
+        // Failed bulk items have no version params.
+        $document->setVersionParams(['_id' => '1', 'status' => 409]);
+
+        $this->assertSame(
+            ['_id' => '1', '_index' => 'index', 'if_seq_no' => 0, 'if_primary_term' => 1],
+            AbstractDocument::create($document)->getMetadata()
+        );
+    }
+
+    #[Group('unit')]
+    #[DataProvider('versionedOpTypeProvider')]
+    public function testVersionSetByUserIsSent(string $opType): void
+    {
+        $document = $this->createDocumentWithResponseVersionParams();
+        $document->setVersion(5);
+
+        $this->assertSame(5, AbstractDocument::create($document, $opType)->getMetadata()['version']);
+
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersion(5);
+        $document->setSequenceNumber(0);
+        $document->setPrimaryTerm(1);
+
+        $this->assertEquals(
+            ['_id' => '1', '_index' => 'index', 'version' => 5, 'if_seq_no' => 0, 'if_primary_term' => 1],
+            AbstractDocument::create($document, $opType)->getMetadata()
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function versionedOpTypeProvider(): iterable
+    {
+        yield 'index' => [AbstractDocument::OP_TYPE_INDEX];
+        yield 'update' => [AbstractDocument::OP_TYPE_UPDATE];
+        yield 'create' => [AbstractDocument::OP_TYPE_CREATE];
+    }
+
+    #[Group('unit')]
+    public function testBulkIndexPreservesExternalVersionZero(): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersion(0);
+        $document->setParam('version_type', 'external');
+
+        $metadata = AbstractDocument::create($document)->getMetadata();
+
+        $this->assertArrayHasKey('version', $metadata);
+        $this->assertSame(0, $metadata['version']);
+        $this->assertSame('external', $metadata['version_type']);
+    }
+
+    #[Group('unit')]
+    public function testExternalVersionReplacesConcurrencyControlFromResponse(): void
+    {
+        $document = $this->createDocumentWithResponseVersionParams();
+        $document->setVersion(5);
+        $document->setParam('version_type', 'external');
+
+        $this->assertEquals(
+            ['_id' => '1', '_index' => 'index', 'version' => 5, 'version_type' => 'external'],
+            AbstractDocument::create($document)->getMetadata()
+        );
+    }
+
+    #[Group('unit')]
+    public function testExternalVersionKeepsConcurrencyControlSetByUser(): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersion(5);
+        $document->setParam('version_type', 'external');
+        $document->setSequenceNumber(0);
+        $document->setPrimaryTerm(1);
+
+        $this->assertEquals(
+            ['_id' => '1', '_index' => 'index', 'version' => 5, 'version_type' => 'external', 'if_seq_no' => 0, 'if_primary_term' => 1],
+            AbstractDocument::create($document)->getMetadata()
+        );
+    }
+
+    private function createDocumentWithResponseVersionParams(): Document
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersionParams(['_version' => 3, '_seq_no' => 0, '_primary_term' => 1]);
+
+        return $document;
+    }
 }

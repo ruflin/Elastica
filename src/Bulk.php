@@ -10,6 +10,7 @@ use Elastic\Elasticsearch\Exception\ServerResponseException;
 use Elastic\Transport\Exception\NoNodeAvailableException;
 use Elastica\Bulk\Action;
 use Elastica\Bulk\Action\AbstractDocument as AbstractDocumentAction;
+use Elastica\Bulk\Action\IndexDocument;
 use Elastica\Bulk\Response as BulkResponse;
 use Elastica\Bulk\ResponseSet;
 use Elastica\Exception\Bulk\ResponseException as BulkResponseException;
@@ -132,15 +133,8 @@ class Bulk
      */
     public function addDocument(Document $document, ?string $opType = null): self
     {
-        if (!$document->hasRetryOnConflict()) {
-            $retry = $this->_client->getConfigValue('retryOnConflict', 0);
-
-            if ($retry > 0) {
-                $document->setRetryOnConflict($retry);
-            }
-        }
-
         $action = AbstractDocumentAction::create($document, $opType);
+        $this->_addDefaultRetryOnConflict($action, $document);
 
         return $this->addAction($action);
     }
@@ -164,15 +158,8 @@ class Bulk
      */
     public function addScript(AbstractScript $script, ?string $opType = null): self
     {
-        if (!$script->hasRetryOnConflict()) {
-            $retry = $this->_client->getConfigValue('retryOnConflict', 0);
-
-            if ($retry > 0) {
-                $script->setRetryOnConflict($retry);
-            }
-        }
-
         $action = AbstractDocumentAction::create($script, $opType);
+        $this->_addDefaultRetryOnConflict($action, $script);
 
         return $this->addAction($action);
     }
@@ -343,8 +330,8 @@ class Bulk
 
                 if ($action instanceof AbstractDocumentAction) {
                     $data = $action->getData();
-                    if ($data instanceof Document && $data->isAutoPopulate()
-                        || $this->_client->getConfigValue(['document', 'autoPopulate'], false)
+                    if ($data instanceof Document
+                        && ($data->isAutoPopulate() || $this->_client->getConfigValue(['document', 'autoPopulate'], false))
                     ) {
                         if (!$data->hasId() && isset($bulkResponseData['_id'])) {
                             $data->setId($bulkResponseData['_id']);
@@ -364,5 +351,30 @@ class Bulk
         }
 
         return $bulkResponseSet;
+    }
+
+    /**
+     * Adds the `retryOnConflict` client config to the action metadata, unless the payload sets its own value.
+     *
+     * Elasticsearch rejects updates that combine `retry_on_conflict` with `if_seq_no` / `if_primary_term`, so the
+     * default is not applied to payloads using optimistic concurrency control. It is not written to the payload
+     * either: when the payload is sent again, it could not be told apart from a value set by the user.
+     */
+    private function _addDefaultRetryOnConflict(AbstractDocumentAction $action, AbstractUpdateAction $data): void
+    {
+        // Delete actions do not support `retry_on_conflict`
+        if (!$action instanceof IndexDocument) {
+            return;
+        }
+
+        if ($data->hasRetryOnConflict() || $data->hasSequenceNumber() || $data->hasPrimaryTerm()) {
+            return;
+        }
+
+        $retry = (int) $this->_client->getConfigValue('retryOnConflict', 0);
+
+        if ($retry > 0) {
+            $action->setMetadata($action->getMetadata() + ['retry_on_conflict' => $retry]);
+        }
     }
 }
