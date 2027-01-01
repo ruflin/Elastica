@@ -175,9 +175,10 @@ class Util
     /**
      * Converts given time to format: 1995-12-31T23:59:59Z.
      *
-     * This is the lucene date format.
+     * This is the lucene date format, always in UTC.
      *
-     * @param int|string $date Unix timestamp (int) or a string accepted by `strtotime`
+     * @param int|string $date Unix timestamp (int) or a string accepted by `strtotime`. A string without a timezone
+     *                         or offset is read in PHP's default timezone, so `2024-01-15` is midnight there, not in UTC.
      *
      * @throws InvalidException if `$date` is a string that cannot be parsed
      *
