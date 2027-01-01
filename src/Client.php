@@ -343,6 +343,13 @@ class Client implements ClientInterface
             }
         }
 
+        // Scripts have no other options sent here, but their own value has to win over the config default
+        if ($data instanceof AbstractScript && $data->hasRetryOnConflict()) {
+            $options += ['retry_on_conflict' => $data->getRetryOnConflict()];
+        }
+
+        $options += $this->_getDefaultRetryOnConflict($data, $options);
+
         $params['body'] = $requestData;
 
         $response = $this->update(\array_merge($params, $options));
@@ -674,5 +681,32 @@ class Client implements ClientInterface
         }
 
         return (new $adapterClass())->setConfig($client, $config, $clientOptions);
+    }
+
+    /**
+     * Returns the `retryOnConflict` client config as option for an update request, unless a value is already set.
+     *
+     * Elasticsearch rejects `retry_on_conflict` next to `if_seq_no` / `if_primary_term`, so the default is not applied
+     * to requests using optimistic concurrency control.
+     *
+     * @param AbstractScript|array|Document $data
+     * @param array<string, mixed>          $options
+     *
+     * @return array<string, int>
+     */
+    private function _getDefaultRetryOnConflict($data, array $options): array
+    {
+        if (isset($options['retry_on_conflict']) || isset($options['if_seq_no']) || isset($options['if_primary_term'])) {
+            return [];
+        }
+
+        // `getOptions()` filters out an explicit 0, which has to disable the default
+        if ($data instanceof AbstractUpdateAction && $data->hasRetryOnConflict()) {
+            return [];
+        }
+
+        $retry = (int) $this->getConfigValue('retryOnConflict', 0);
+
+        return $retry > 0 ? ['retry_on_conflict' => $retry] : [];
     }
 }
