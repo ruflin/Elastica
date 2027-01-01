@@ -166,17 +166,21 @@ class MoreLikeThis extends AbstractQuery
     public function toArray(): array
     {
         $array = parent::toArray();
-        $like = $this->_params['like'] ?? null;
 
-        if (\is_array($like) && \array_is_list($like)) {
-            // Text and raw DSL entries in a list are sent as provided
-            foreach ($like as $key => $item) {
-                if ($item instanceof Document) {
-                    $array['more_like_this']['like'][$key] = $this->normalizeLikeDocument($array['more_like_this']['like'][$key]);
+        // Elasticsearch accepts the same items in "unlike" as in "like"
+        foreach (['like', 'unlike'] as $name) {
+            $value = $this->_params[$name] ?? null;
+
+            if (\is_array($value) && \array_is_list($value)) {
+                // Text and raw DSL entries in a list are sent as provided
+                foreach ($value as $key => $item) {
+                    if ($item instanceof Document) {
+                        $array['more_like_this'][$name][$key] = $this->normalizeLikeDocument($array['more_like_this'][$name][$key]);
+                    }
                 }
+            } elseif (\is_array($value) || $value instanceof Document) {
+                $array['more_like_this'][$name] = $this->normalizeLikeDocument($array['more_like_this'][$name]);
             }
-        } elseif (\is_array($like) || $like instanceof Document) {
-            $array['more_like_this']['like'] = $this->normalizeLikeDocument($array['more_like_this']['like']);
         }
 
         return $array;

@@ -1,0 +1,1 @@
+* `MoreLikeThis` now normalizes `Document` objects passed as `unlike`, on their own or in a list, the same way as `like`, instead of sending a query that Elasticsearch rejects with a 400 error [#2378](https://github.com/ruflin/Elastica/issues/2378).
