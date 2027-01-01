@@ -62,6 +62,8 @@ class Suggest extends Param
             foreach ($suggestion as $key => $value) {
                 $array[$baseName][$key] = $value;
             }
+
+            $array[$baseName] = $this->_keyedByName($array[$baseName]);
         }
 
         return $array;
