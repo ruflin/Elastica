@@ -1142,6 +1142,69 @@ class IndexTest extends BaseTest
     }
 
     #[Group('functional')]
+    #[DataProvider('explicitInternalVersionProvider')]
+    public function testAddDocumentWithExplicitInternalVersionIsRejected(?string $versionType, int $version): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['title' => 'original']));
+
+        $document = new Document('1', ['title' => 'updated']);
+        $document->setVersion($version);
+        if (null !== $versionType) {
+            $document->setParam('version_type', $versionType);
+        }
+
+        try {
+            $index->addDocument($document);
+            $this->fail('Elasticsearch was expected to reject the version.');
+        } catch (ClientResponseException $e) {
+            $this->assertSame(400, $e->getResponse()->getStatusCode());
+            $this->assertStringContainsString('internal versioning can not be used for optimistic concurrency control', $e->getMessage());
+        }
+
+        $this->assertSame('original', $index->getDocument('1')->get('title'));
+    }
+
+    /**
+     * @return iterable<string, array{string|null, int}>
+     */
+    public static function explicitInternalVersionProvider(): iterable
+    {
+        yield 'no version type' => [null, 3];
+        yield 'no version type with version 0' => [null, 0];
+        yield 'internal' => ['internal', 3];
+    }
+
+    #[Group('functional')]
+    public function testAddLoadedDocumentWithoutExternalVersionTypeSucceeds(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['title' => 'original']));
+
+        $document = $index->getDocument('1');
+        $this->assertTrue($document->hasVersion());
+        $document->set('title', 'updated');
+
+        $this->assertTrue($index->addDocument($document)->isOk());
+        $this->assertSame('updated', $index->getDocument('1')->get('title'));
+    }
+
+    #[Group('functional')]
+    public function testAddAutoPopulatedDocumentTwiceSucceeds(): void
+    {
+        $index = $this->_createIndex();
+        $document = new Document('1', ['title' => 'first']);
+        $document->setAutoPopulate();
+
+        $this->assertTrue($index->addDocument($document)->isOk());
+        $this->assertTrue($document->hasVersion());
+
+        $document->set('title', 'second');
+        $this->assertTrue($index->addDocument($document)->isOk());
+        $this->assertSame('second', $index->getDocument('1')->get('title'));
+    }
+
+    #[Group('functional')]
     public function testRefreshTargetsIndexAndNotCluster(): void
     {
         $index = $this->_createIndex();
