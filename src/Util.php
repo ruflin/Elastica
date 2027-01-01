@@ -199,16 +199,19 @@ class Util
     }
 
     /**
-     * Convert a \DateTime object to format: 1995-12-31T23:59:59Z+02:00.
+     * Convert a \DateTime object to format: 1995-12-31T23:59:59+02:00.
      *
-     * Converts it to the lucene format, including the appropriate TimeZone
+     * Converts it to the lucene format, including the appropriate TimeZone. If `$includeTimezone` is false, the date
+     * is converted to UTC instead: 1995-12-31T21:59:59Z.
      *
      * @return string
      */
     public static function convertDateTimeObject(\DateTime $dateTime, bool $includeTimezone = true)
     {
-        $formatString = 'Y-m-d\TH:i:s'.(true === $includeTimezone ? 'P' : '\Z');
+        if (!$includeTimezone) {
+            return \gmdate('Y-m-d\TH:i:s\Z', $dateTime->getTimestamp());
+        }
 
-        return $dateTime->format($formatString);
+        return $dateTime->format('Y-m-d\TH:i:sP');
     }
 }
