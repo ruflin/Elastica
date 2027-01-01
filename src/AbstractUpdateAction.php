@@ -103,6 +103,22 @@ class AbstractUpdateAction extends Param
     }
 
     /**
+     * Removes the version parameters (`version`, `if_seq_no` and `if_primary_term`).
+     *
+     * They are only valid for the index the document was loaded from. Call this before adding a document returned by
+     * `Index::getDocument()` to another index, which otherwise fails with a version conflict.
+     *
+     * @return $this
+     */
+    public function clearVersionParams(): self
+    {
+        unset($this->_params['version'], $this->_params['if_seq_no'], $this->_params['if_primary_term']);
+        $this->_responseVersionParams = [];
+
+        return $this;
+    }
+
+    /**
      * Whether the current value of a version param (`version`, `if_seq_no` or `if_primary_term`) was copied from a
      * response by `setVersionParams()` and not changed since.
      *

@@ -8,9 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Backward Compatibility Breaks
 * Bulk `delete` actions now send a `version` set with `setVersion()` when the document has no `version_type` or `internal`. It was silently ignored since 7.1.4, so the document was deleted whatever its current version was. Elasticsearch rejects the whole bulk request in this case. Use `setSequenceNumber()` and `setPrimaryTerm()` for the check, or remove the `setVersion()` call. Documents returned by `Index::getDocument()` or populated with `autoPopulate` are not affected [#2386](https://github.com/ruflin/Elastica/pull/2386).
+* `Elastica\Index::addDocument()` now sends `version` and `version_type` when the document uses external versioning (`version_type` `external` or `external_gte`). Both were silently ignored since 7.1.4, so an outdated document overwrote newer data. Such a request now fails with a 409 [#2385](https://github.com/ruflin/Elastica/pull/2385).
 * `Elastica\Client::updateDocument()` and `Elastica\Index::updateDocument()` now send the `if_seq_no` / `if_primary_term` values of the `Document` or `Script`, which were silently ignored, so outdated updates overwrote newer data. Updating a document returned by `Index::getDocument()` now fails with a 409 if it was changed in the meantime, including by an earlier update with the same object without `autoPopulate`. Values copied from a response are left out for upserts and with `retry_on_conflict`, which Elasticsearch does not accept next to them [#2373](https://github.com/ruflin/Elastica/pull/2373).
 * The `$args` parameter of `Elastica\Index::forcemerge()` and `Elastica\Index::analyze()` is now declared as `array`, as already documented. Passing any other type throws a `TypeError` [#2364](https://github.com/ruflin/Elastica/pull/2364).
 ### Added
+* Added `clearVersionParams()` to `Document` and `Script`, which removes `version`, `if_seq_no` and `if_primary_term`. Use it to add a document returned by `Index::getDocument()` to another index, which otherwise fails with a version conflict since 9.1.0 [#2384](https://github.com/ruflin/Elastica/pull/2384).
 * Added `HasParent::setInnerHits()` for retrieving matching parent documents [#1615](https://github.com/ruflin/Elastica/issues/1615) [#2340](https://github.com/ruflin/Elastica/pull/2340).
 ### Changed
 ### Deprecated

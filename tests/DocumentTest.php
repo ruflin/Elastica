@@ -286,4 +286,23 @@ class DocumentTest extends BaseTest
         $this->assertSame($document, $document->setDocAsUpsert(true));
         $this->assertTrue($document->getDocAsUpsert());
     }
+
+    public function testClearVersionParams(): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setRouting('routing');
+        $document->setVersionParams(['_version' => 3, '_seq_no' => 0, '_primary_term' => 1]);
+
+        $this->assertSame($document, $document->clearVersionParams());
+
+        $this->assertFalse($document->hasVersion());
+        $this->assertFalse($document->hasSequenceNumber());
+        $this->assertFalse($document->hasPrimaryTerm());
+        $this->assertSame('1', $document->getId());
+        $this->assertSame('routing', $document->getRouting());
+
+        // A value set afterwards is set by the user, even if it equals the one from the response.
+        $document->setVersion(3);
+        $this->assertFalse($document->isVersionParamFromResponse('version'));
+    }
 }
