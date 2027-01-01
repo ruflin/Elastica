@@ -32,7 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Bulk updates no longer copy version metadata onto `Script` payloads when the `document.autoPopulate` config is enabled, which made Elasticsearch reject requests reusing the script [#2304](https://github.com/ruflin/Elastica/pull/2304).
 * Documents populated from a response, for example with `Document::setAutoPopulate()`, can be sent again in a bulk request. `version` is no longer sent next to `if_seq_no` and `if_primary_term`, which made Elasticsearch reject the whole request [#2369](https://github.com/ruflin/Elastica/pull/2369).
 * Bulk `delete` actions now send `version` when the document uses external versioning (`version_type` `external` or `external_gte`). It was missing, which made Elasticsearch reject the whole request [#2372](https://github.com/ruflin/Elastica/pull/2372).
-* `Elastica\Util::convertDate()` now returns UTC, as the `Z` at the end says, instead of the time in the default timezone [#2344](https://github.com/ruflin/Elastica/pull/2344)
 ### Security
 
 ## [9.1.0](https://github.com/ruflin/Elastica/compare/9.0.0...9.1.0)
