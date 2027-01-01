@@ -39,9 +39,6 @@ class Range extends AbstractQuery
         return $this->setParam($fieldName, $args);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function toArray()
     {
         $data = parent::toArray();
