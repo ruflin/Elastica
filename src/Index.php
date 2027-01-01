@@ -219,15 +219,7 @@ class Index implements SearchableInterface
             ]
         );
 
-        // `if_seq_no` and `if_primary_term` enable optimistic concurrency control.
-        // The first document in a shard has `_seq_no = 0`, so `getOptions()` (which
-        // filters out falsy values) cannot be used for these keys.
-        if ($doc->hasSequenceNumber()) {
-            $options['if_seq_no'] = $doc->getSequenceNumber();
-        }
-        if ($doc->hasPrimaryTerm()) {
-            $options['if_primary_term'] = $doc->getPrimaryTerm();
-        }
+        $options += $this->_getVersionOptions($doc);
 
         $params['body'] = $doc->getData();
         $params = \array_merge($params, $options);
@@ -886,5 +878,42 @@ class Index implements SearchableInterface
         }
 
         return $this->_client->updateDocument($data->getId(), $data, $this->getName(), $options);
+    }
+
+    /**
+     * Returns the external versioning and optimistic concurrency control options for an index request.
+     *
+     * Elasticsearch rejects a version for internal versioning, and `if_seq_no`/`if_primary_term` next to an external
+     * version. In the second case values copied from an earlier response are left out, because the user asked for external
+     * versioning. Values set by the user are always sent, so that Elasticsearch reports the invalid combination.
+     *
+     * 0 is a valid version and sequence number, so these keys cannot be read with `getOptions()`.
+     *
+     * @return array<string, int|string>
+     */
+    private function _getVersionOptions(Document $doc): array
+    {
+        $options = [];
+
+        if ($doc->hasParam('version_type') && 'internal' !== $doc->getParam('version_type')) {
+            $options['version_type'] = $doc->getParam('version_type');
+
+            if ($doc->hasVersion()) {
+                $options['version'] = $doc->getVersion();
+            }
+
+            if ($doc->isVersionParamFromResponse('if_seq_no') && $doc->isVersionParamFromResponse('if_primary_term')) {
+                return $options;
+            }
+        }
+
+        if ($doc->hasSequenceNumber()) {
+            $options['if_seq_no'] = $doc->getSequenceNumber();
+        }
+        if ($doc->hasPrimaryTerm()) {
+            $options['if_primary_term'] = $doc->getPrimaryTerm();
+        }
+
+        return $options;
     }
 }
