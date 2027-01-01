@@ -11,6 +11,7 @@ use Elastic\Transport\Exception\NoNodeAvailableException;
 use Elastica\Bulk;
 use Elastica\Document;
 use Elastica\Exception\NotFoundException;
+use Elastica\Script\AbstractScript;
 use Elastica\Script\Script;
 use Elastica\Test\Base as BaseTest;
 use Elastica\Test\Transport\NodePool\TraceableSimpleNodePool;
@@ -866,6 +867,63 @@ class ClientFunctionalTest extends BaseTest
         yield 'upsert' => [static fn (Document $document) => $document->setUpsert(['field' => 'upsert'])];
         yield 'doc_as_upsert' => [static fn (Document $document) => $document->setDocAsUpsert(true)];
         yield 'retry_on_conflict' => [static fn (Document $document) => $document->setRetryOnConflict(3)];
+    }
+
+    /**
+     * @param AbstractScript|array<string, mixed>|Document $data
+     * @param array<string, mixed>                         $options
+     */
+    #[DataProvider('retryOnConflictProvider')]
+    public function testUpdateDocumentRetryOnConflictConfig(AbstractScript|array|Document $data, array $options, int $config, ?string $expected): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['field' => 'first']));
+
+        $client = $this->_getClient(['retryOnConflict' => $config]);
+        $this->assertTrue($client->updateDocument('1', $data, $index->getName(), $options)->isOk());
+
+        \parse_str($client->getLastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame($expected, $query['retry_on_conflict'] ?? null);
+        $this->assertSame('updated', $index->getDocument('1')->get('field'));
+    }
+
+    /**
+     * @return iterable<string, array{AbstractScript|array<string, mixed>|Document, array<string, mixed>, int, string|null}>
+     */
+    public static function retryOnConflictProvider(): iterable
+    {
+        $document = static fn (): Document => new Document('1', ['field' => 'updated']);
+        $script = static fn (): Script => new Script('ctx._source.field = "updated"');
+        $raw = ['doc' => ['field' => 'updated']];
+
+        yield 'document uses the config' => [$document(), [], 5, '5'];
+        yield 'script uses the config' => [$script(), [], 5, '5'];
+        yield 'raw data uses the config' => [$raw, [], 5, '5'];
+        yield 'config disabled' => [$document(), [], 0, null];
+        yield 'option wins' => [$document(), ['retry_on_conflict' => 2], 5, '2'];
+        yield 'document value wins' => [$document()->setRetryOnConflict(3), [], 5, '3'];
+        yield 'script value wins' => [$script()->setRetryOnConflict(3), [], 5, '3'];
+        yield 'document value 0 disables the config' => [$document()->setRetryOnConflict(0), [], 5, null];
+        yield 'not added next to concurrency control' => [$document(), ['if_seq_no' => 0, 'if_primary_term' => 1], 5, null];
+    }
+
+    public function testUpdateFetchedDocumentWithRetryOnConflictConfig(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['field' => 'first']));
+        $client = $this->_getClient(['retryOnConflict' => 5]);
+
+        // The concurrency control values of the document win over the config
+        $document = $index->getDocument('1')->set('field', 'updated');
+        $client->updateDocument('1', $document, $index->getName());
+        \parse_str($client->getLastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame(['if_seq_no' => '0', 'if_primary_term' => '1'], $query);
+
+        // They are left out for upserts, so the config applies
+        $document = $index->getDocument('1')->set('field', 'again')->setDocAsUpsert(true);
+        $client->updateDocument('1', $document, $index->getName());
+        \parse_str($client->getLastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame(['retry_on_conflict' => '5'], $query);
     }
 
     public function testAddDocumentsWithoutIds(): void

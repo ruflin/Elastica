@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+* `Elastica\Client::updateDocument()` now applies the `retryOnConflict` client config, as documented, and `setRetryOnConflict()` of a `Script`. Both were silently ignored [#2374](https://github.com/ruflin/Elastica/pull/2374).
+* Bulk updates using `if_seq_no` / `if_primary_term` no longer get `retry_on_conflict` from the `retryOnConflict` client config, which made Elasticsearch reject the whole request. The config value is now only added to the bulk action and no longer set on the `Document` or `Script` [#2371](https://github.com/ruflin/Elastica/pull/2371).
 * `MatchPhrase` and `MatchPhrasePrefix` now preserve scalar query values when field parameters such as boost, analyzer or max expansions are added [#2368](https://github.com/ruflin/Elastica/pull/2368).
 * `MatchQuery` now preserves scalar query values when field parameters such as boost or analyser are added [#1257](https://github.com/ruflin/Elastica/issues/1257) [#2342](https://github.com/ruflin/Elastica/pull/2342).
 * `Elastica\Search::count()` now honours the options set on the `Search` object, for example `routing`, `ignore_unavailable` and `search_type`, instead of silently ignoring them, so counts can change for searches that set them. `scroll`, `scroll_id`, `from`, `size` and `filter_path` are still ignored [#2362](https://github.com/ruflin/Elastica/pull/2362).
@@ -24,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `Elastica\Index::flush()` now flushes only the targeted index instead of the entire cluster (previously it issued `POST /_flush`, now it issues `POST /{index}/_flush`) [#2363](https://github.com/ruflin/Elastica/pull/2363).
 * Bulk updates no longer copy version metadata onto `Script` payloads when the `document.autoPopulate` config is enabled, which made Elasticsearch reject requests reusing the script [#2304](https://github.com/ruflin/Elastica/pull/2304).
 * Documents populated from a response, for example with `Document::setAutoPopulate()`, can be sent again in a bulk request. `version` is no longer sent next to `if_seq_no` and `if_primary_term`, which made Elasticsearch reject the whole request [#2369](https://github.com/ruflin/Elastica/pull/2369).
+* Bulk `delete` actions now send `version` when the document uses external versioning (`version_type` `external` or `external_gte`). It was missing, which made Elasticsearch reject the whole request [#2372](https://github.com/ruflin/Elastica/pull/2372).
 ### Security
 
 ## [9.1.0](https://github.com/ruflin/Elastica/compare/9.0.0...9.1.0)
