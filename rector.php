@@ -9,6 +9,7 @@ return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/src',
         __DIR__ . '/tests',
+        __DIR__ . '/.changelog/release.php',
     ])
     ->withRules([
         TypedPropertyFromStrictConstructorRector::class,

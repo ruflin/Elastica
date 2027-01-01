@@ -33,7 +33,7 @@ $root = $argv[2] ?? \dirname(__DIR__);
 $check = '--check' === $version;
 
 if (!$check && !\preg_match('/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/', $version)) {
-    fail('Usage: php .changelog/release.php X.Y.Z|--check');
+    \fail('Usage: php .changelog/release.php X.Y.Z|--check');
 }
 
 // Read and validate the fragments. scandir() sorts them by name.
@@ -53,7 +53,7 @@ foreach (\scandir($root.'/.changelog') ?: [] as $name) {
     }
 
     $path = $root.'/.changelog/'.$name;
-    $content = \rtrim((string) \file_get_contents($path));
+    $content = \rtrim(\str_replace(["\r\n", "\r"], "\n", (string) \file_get_contents($path)));
 
     // Bullets, optionally continued on indented lines.
     if (!\preg_match('/\A\* \S.*(\n(\* |  +)\S.*)*\z/', $content)) {
@@ -75,7 +75,7 @@ foreach (\scandir($root.'/.changelog') ?: [] as $name) {
 }
 
 if ($errors) {
-    fail(...$errors);
+    \fail(...$errors);
 }
 
 if ($check) {
@@ -86,13 +86,13 @@ $changelogFile = $root.'/CHANGELOG.md';
 $changelog = (string) \file_get_contents($changelogFile);
 
 if (\str_contains($changelog, "\n## [{$version}]")) {
-    fail(\sprintf('CHANGELOG.md already has a section for %s', $version));
+    \fail(\sprintf('CHANGELOG.md already has a section for %s', $version));
 }
 
 $pattern = '~^## \[Unreleased\]\((?<url>\S+/compare/)(?<previous>\S+?)\.\.\.(?<branch>\S+)\)\n(?<body>.*?)(?=^## \[|\z)~ms';
 
 if (!\preg_match($pattern, $changelog, $unreleased, \PREG_OFFSET_CAPTURE)) {
-    fail('CHANGELOG.md has no [Unreleased] section with a compare link');
+    \fail('CHANGELOG.md has no [Unreleased] section with a compare link');
 }
 
 // Entries added directly to [Unreleased] come first, text above the first heading is dropped.
@@ -104,12 +104,24 @@ foreach (\array_slice($blocks, 1) as $block) {
     $heading = \trim($heading);
 
     if (!isset($sections[$heading])) {
-        fail(\sprintf('CHANGELOG.md has an unknown heading "%s" under [Unreleased]', $heading));
+        \fail(\sprintf('CHANGELOG.md has an unknown heading "%s" under [Unreleased]', $heading));
     }
 
     if ('' !== \trim($entries)) {
-        $sections[$heading][] = \trim($entries);
+        $trimmed = \trim($entries);
+
+        foreach (\preg_split('/\n(?=\* )/', $trimmed) ?: [] as $entry) {
+            if (!\preg_match('~\]\(https://github\.com/ruflin/Elastica/(pull|issues)/\d+\)~', $entry)) {
+                $errors[] = \sprintf('CHANGELOG.md (%s): entry does not link its pull request or issue', $heading);
+            }
+        }
+
+        $sections[$heading][] = $trimmed;
     }
+}
+
+if ($errors) {
+    \fail(...$errors);
 }
 
 $release = '';
@@ -123,7 +135,7 @@ foreach ($sections as $heading => $entries) {
 }
 
 if ('' === $release) {
-    fail('There are no changelog entries to release');
+    \fail('There are no changelog entries to release');
 }
 
 $url = $unreleased['url'][0];
@@ -142,7 +154,7 @@ $new = "## [Unreleased]({$url}{$version}...{$unreleased['branch'][0]})\n\n"
 $changelog = \substr_replace($changelog, $new, $unreleased[0][1], \strlen($unreleased[0][0]));
 
 if (false === \file_put_contents($changelogFile, $changelog)) {
-    fail('Could not write CHANGELOG.md');
+    \fail('Could not write CHANGELOG.md');
 }
 
 \array_map('unlink', $files);

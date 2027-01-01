@@ -23,7 +23,7 @@ class ChangelogTest extends Base
 
         ### Backward Compatibility Breaks
         ### Added
-        * Existing entry
+        * Existing entry [#1](https://github.com/ruflin/Elastica/pull/1)
         ### Fixed
 
         ## [9.1.0](https://github.com/ruflin/Elastica/compare/9.0.0...9.1.0)
@@ -65,7 +65,7 @@ class ChangelogTest extends Base
     {
         $this->addFragment('README.md', 'Not a fragment');
         $this->addFragment('b.added.md', '* Entry B '.self::LINK."\n");
-        $this->addFragment('a.added.md', '* Entry A '.self::LINK."\n* Second entry\n    continued ".self::LINK."\n");
+        $this->addFragment('a.added.md', '* Entry A '.self::LINK."\r\n* Second entry\r\n    continued ".self::LINK."\r\n");
         $this->addFragment('c.bc-break.md', '* Break '.self::LINK."\n");
 
         [$exitCode, $output] = $this->runScript('9.2.0');
@@ -94,7 +94,7 @@ class ChangelogTest extends Base
             * Break {$link}
 
             ### Added
-            * Existing entry
+            * Existing entry {$link}
             * Entry A {$link}
             * Second entry
                 continued {$link}
@@ -148,6 +148,20 @@ class ChangelogTest extends Base
         $this->assertSame(0, $exitCode, $output);
 
         $this->assertScriptFails('9.2.0', '.changelog/a.added.md: entry does not link');
+        $this->assertFileExists($this->root.'/.changelog/a.added.md');
+    }
+
+    public function testMissingLinkInChangelogFailsTheRelease(): void
+    {
+        $changelog = \str_replace(self::LINK, '', self::CHANGELOG);
+        \file_put_contents($this->root.'/CHANGELOG.md', $changelog);
+        $this->addFragment('a.added.md', '* Entry '.self::LINK);
+
+        [$exitCode, $output] = $this->runScript('9.2.0');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('CHANGELOG.md (Added): entry does not link', $output);
+        $this->assertSame($changelog, \file_get_contents($this->root.'/CHANGELOG.md'));
         $this->assertFileExists($this->root.'/.changelog/a.added.md');
     }
 
