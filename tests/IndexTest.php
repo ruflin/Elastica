@@ -17,6 +17,7 @@ use Elastica\Query\Term;
 use Elastica\Script\Script;
 use Elastica\Status;
 use Elastica\Test\Base as BaseTest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Http\Message\RequestInterface;
 
@@ -1028,6 +1029,85 @@ class IndexTest extends BaseTest
     }
 
     #[Group('functional')]
+    #[DataProvider('staleExternalVersionProvider')]
+    public function testAddDocumentWithStaleExternalVersionFails(string $versionType, int $version): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument($this->createVersionedDocument('newer', 5, 'external'));
+
+        try {
+            $index->addDocument($this->createVersionedDocument('older', $version, $versionType));
+            $this->fail('A version conflict was expected.');
+        } catch (ClientResponseException $e) {
+            $this->assertSame(409, $e->getResponse()->getStatusCode());
+        }
+
+        $this->assertSame('newer', $index->getDocument('1')->get('title'));
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function staleExternalVersionProvider(): iterable
+    {
+        yield 'external with an older version' => ['external', 4];
+        yield 'external with the same version' => ['external', 5];
+        yield 'external with version 0' => ['external', 0];
+        yield 'external_gte with an older version' => ['external_gte', 4];
+    }
+
+    #[Group('functional')]
+    #[DataProvider('acceptedExternalVersionProvider')]
+    public function testAddDocumentStoresExternalVersion(string $versionType, int $version): void
+    {
+        $index = $this->_createIndex();
+
+        $response = $index->addDocument($this->createVersionedDocument('first', $version, $versionType));
+
+        $this->assertSame($version, $response->getData()['_version']);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function acceptedExternalVersionProvider(): iterable
+    {
+        yield 'external' => ['external', 5];
+        yield 'external with version 0' => ['external', 0];
+        yield 'external_gte' => ['external_gte', 5];
+    }
+
+    #[Group('functional')]
+    public function testAddLoadedDocumentWithExternalVersion(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['title' => 'original']));
+
+        $document = $index->getDocument('1');
+        $this->assertTrue($document->hasSequenceNumber());
+        $document->set('title', 'updated');
+        $document->setVersion(10);
+        $document->setParam('version_type', 'external');
+
+        $this->assertSame(10, $index->addDocument($document)->getData()['_version']);
+        $this->assertSame('updated', $index->getDocument('1')->get('title'));
+    }
+
+    #[Group('functional')]
+    public function testAddDocumentWithExternalVersionAndConcurrencyControlSetByUserIsRejected(): void
+    {
+        $index = $this->_createIndex();
+        $document = $this->createVersionedDocument('title', 5, 'external');
+        $document->setSequenceNumber(0);
+        $document->setPrimaryTerm(1);
+
+        $this->expectException(ClientResponseException::class);
+        $this->expectExceptionMessage('compare and write operations can not use versioning');
+
+        $index->addDocument($document);
+    }
+
+    #[Group('functional')]
     public function testRefreshTargetsIndexAndNotCluster(): void
     {
         $index = $this->_createIndex();
@@ -1081,5 +1161,14 @@ class IndexTest extends BaseTest
             'Index::flush() must target the specific index, not the whole cluster'
         );
         $this->assertSame('force=true', $lastRequest->getUri()->getQuery());
+    }
+
+    private function createVersionedDocument(string $title, int $version, string $versionType): Document
+    {
+        $document = new Document('1', ['title' => $title]);
+        $document->setVersion($version);
+        $document->setParam('version_type', $versionType);
+
+        return $document;
     }
 }
