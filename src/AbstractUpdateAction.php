@@ -178,7 +178,11 @@ class AbstractUpdateAction extends Param
     }
 
     /**
-     * Sets the version of a document.
+     * Sets the version of a document for use with external versioning.
+     *
+     * This needs the param `version_type` set to `external` or `external_gte`. Elasticsearch 7.0 and later reject a
+     * version without it. Use `setSequenceNumber()` and `setPrimaryTerm()` to only change a document if it was not
+     * changed in the meantime.
      *
      * @param int $version Document version
      *

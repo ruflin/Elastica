@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elastica\Test\Bulk\Action;
 
+use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Elastica\Bulk;
 use Elastica\Bulk\Action\AbstractDocument;
 use Elastica\Bulk\Action\DeleteDocument;
@@ -45,7 +46,7 @@ class DeleteDocumentTest extends BaseTest
     }
 
     #[Group('unit')]
-    public function testVersionIsNotSentWithoutVersionType(): void
+    public function testVersionFromResponseIsNotSentWithoutVersionType(): void
     {
         $document = new Document('1', [], 'index');
         $document->setVersionParams(['_version' => 3, '_seq_no' => 0, '_primary_term' => 1]);
@@ -57,15 +58,59 @@ class DeleteDocumentTest extends BaseTest
     }
 
     #[Group('unit')]
-    public function testVersionIsNotSentWithInternalVersionType(): void
+    public function testVersionFromResponseIsNotSentWithInternalVersionType(): void
     {
-        $document = $this->createVersionedDocument('1', 5, 'internal');
-        $document->setIndex('index');
+        $document = new Document('1', [], 'index');
+        $document->setVersionParams(['_version' => 3]);
+        $document->setParam('version_type', 'internal');
 
         $this->assertEquals(
             ['_id' => '1', '_index' => 'index', 'version_type' => 'internal'],
             (new DeleteDocument($document))->getMetadata()
         );
+    }
+
+    #[Group('unit')]
+    #[DataProvider('internalVersionProvider')]
+    public function testVersionSetByUserIsSentForInternalVersioning(?string $versionType, int $version): void
+    {
+        $document = new Document('1', [], 'index');
+        $document->setVersion($version);
+        if (null !== $versionType) {
+            $document->setParam('version_type', $versionType);
+        }
+
+        $this->assertSame($version, (new DeleteDocument($document))->getMetadata()['version'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string|null, int}>
+     */
+    public static function internalVersionProvider(): iterable
+    {
+        yield 'no version type' => [null, 3];
+        yield 'no version type with version 0' => [null, 0];
+        yield 'internal' => ['internal', 3];
+    }
+
+    #[Group('functional')]
+    public function testDeleteWithVersionSetByUserWithoutVersionTypeIsRejected(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['name' => 'first']));
+
+        $document = new Document('1');
+        $document->setVersion(3);
+
+        try {
+            $this->sendInBulk($index, AbstractDocument::OP_TYPE_DELETE, $document);
+            $this->fail('Elasticsearch was expected to reject the version.');
+        } catch (ClientResponseException $e) {
+            $this->assertSame(400, $e->getResponse()->getStatusCode());
+            $this->assertStringContainsString('internal versioning can not be used for optimistic concurrency control', $e->getMessage());
+        }
+
+        $this->assertSame('first', $index->getDocument('1')->get('name'));
     }
 
     #[Group('unit')]
