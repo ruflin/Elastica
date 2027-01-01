@@ -1,1 +1,1 @@
-* `MoreLikeThis` no longer sends `_source`, which Elasticsearch rejects, when a single `Document` or raw document definition has an empty source; it is sent as an empty `doc` object.
+* `MoreLikeThis` no longer sends `_source`, which Elasticsearch rejects, when a single `Document` or raw document definition has an empty source; it is sent as an empty `doc` object [#2394](https://github.com/ruflin/Elastica/pull/2394).
