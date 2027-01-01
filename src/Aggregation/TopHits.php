@@ -18,8 +18,8 @@ class TopHits extends AbstractAggregation
     {
         $array = parent::toArray();
 
-        // script fields named "0", "1", ... would be sent as a JSON list
-        if (!empty($array['top_hits']['script_fields']) && \array_is_list($array['top_hits']['script_fields'])) {
+        // no script fields, or ones named "0", "1", ..., would be sent as a JSON list
+        if (\is_array($array['top_hits']['script_fields'] ?? null) && \array_is_list($array['top_hits']['script_fields'])) {
             $array['top_hits']['script_fields'] = (object) $array['top_hits']['script_fields'];
         }
 

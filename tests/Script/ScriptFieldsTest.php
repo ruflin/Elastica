@@ -100,6 +100,56 @@ class ScriptFieldsTest extends BaseTest
         $this->assertSame([3], $data['0']);
     }
 
+    #[Group('unit')]
+    public function testEmptyScriptFields(): void
+    {
+        $queries = [
+            (new Query())->setScriptFields([]),
+            (new Query())->setScriptFields(new ScriptFields()),
+        ];
+        foreach ($queries as $query) {
+            $this->assertSame('{}', JSON::stringify($query->toArray()['script_fields']));
+        }
+
+        $topHits = (new TopHits('top'))->setScriptFields([]);
+        $this->assertSame('{}', JSON::stringify($topHits->toArray()['top_hits']['script_fields']));
+
+        $innerHits = (new InnerHits())->setScriptFields(new ScriptFields());
+        $this->assertSame('{}', JSON::stringify($innerHits->toArray()['script_fields']));
+    }
+
+    #[Group('unit')]
+    public function testScriptFieldsAsObject(): void
+    {
+        $scriptFields = new \stdClass();
+
+        $query = (new Query())->setParam('script_fields', $scriptFields);
+        $this->assertSame($scriptFields, $query->toArray()['script_fields']);
+
+        $topHits = (new TopHits('top'))->setParam('script_fields', $scriptFields);
+        $this->assertSame($scriptFields, $topHits->toArray()['top_hits']['script_fields']);
+
+        $innerHits = (new InnerHits())->setParam('script_fields', $scriptFields);
+        $this->assertSame($scriptFields, $innerHits->toArray()['script_fields']);
+    }
+
+    #[Group('functional')]
+    public function testQueryWithEmptyScriptFields(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument($index->createDocument('1', ['name' => 'ruflin']));
+        $index->refresh();
+
+        $query = (new Query())
+            ->setScriptFields([])
+            ->addAggregation((new TopHits('top'))->setScriptFields([]))
+        ;
+        $resultSet = $index->search($query);
+
+        $this->assertSame(['name' => 'ruflin'], $resultSet->current()->getData());
+        $this->assertSame(1, $resultSet->getAggregation('top')['hits']['total']['value']);
+    }
+
     #[Group('functional')]
     public function testQuery(): void
     {
