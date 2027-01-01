@@ -19,6 +19,40 @@ use PHPUnit\Framework\Attributes\Group;
  */
 class MoreLikeThisTest extends BaseTest
 {
+    #[Group('unit')]
+    public function testLikeDocumentList(): void
+    {
+        $stored = new Document('1', ['title' => 'Stored source'], 'articles');
+        $artificial = new Document('', ['title' => 'An artificial document'], 'articles');
+        $query = new MoreLikeThis();
+        $this->assertSame($query, $query->setLike([$stored, $artificial]));
+
+        $expected = ['more_like_this' => ['like' => [
+            ['_id' => '1', '_index' => 'articles'],
+            ['_index' => 'articles', 'doc' => ['title' => 'An artificial document']],
+        ]]];
+        $this->assertEquals($expected, $query->toArray());
+        $this->assertEquals($expected, $query->toArray());
+        $this->assertSame([$stored, $artificial], $query->getParam('like'));
+        $this->assertSame(['title' => 'Stored source'], $stored->getData());
+    }
+
+    #[Group('unit')]
+    public function testMixedLikeListKeepsRawDocumentOptions(): void
+    {
+        $raw = ['_id' => '2', '_index' => 'articles', 'routing' => 'tenant-42', 'fields' => ['title']];
+        $query = new MoreLikeThis();
+        $query->setLike(['some text', new Document('1', [], 'articles'), $raw]);
+
+        $this->assertSame([
+            'more_like_this' => ['like' => [
+                'some text',
+                ['_id' => '1', '_index' => 'articles'],
+                $raw,
+            ]],
+        ], $query->toArray());
+    }
+
     #[Group('functional')]
     public function testSearch(): void
     {
@@ -126,6 +160,49 @@ class MoreLikeThisTest extends BaseTest
         );
 
         $this->assertEquals(1, $index->count($mltQuery));
+    }
+
+    #[Group('functional')]
+    public function testSearchByDocumentList(): void
+    {
+        $index = $this->_createIndex(null, true, 5);
+        $documents = [
+            new Document('1', ['name' => 'bruce wayne']),
+            new Document('2', ['name' => 'bruce']),
+            new Document('3', ['name' => 'superman']),
+            new Document('4', ['name' => 'spiderman']),
+        ];
+        for ($i = 0; $i < 8; ++$i) {
+            $documents[] = (new Document('r'.$i, ['name' => 'robin']))->setRouting('tenant-'.$i);
+        }
+        $index->addDocuments($documents);
+        $index->refresh();
+
+        $search = static function (array|Document $like) use ($index): array {
+            $query = (new MoreLikeThis())
+                ->setFields(['name'])
+                ->setMinTermFrequency(1)
+                ->setMinDocFrequency(1)
+                ->setMinimumShouldMatch(1)
+                ->setLike($like)
+            ;
+            $ids = \array_map(static fn ($result) => $result->getId(), $index->search($query)->getResults());
+            \sort($ids);
+
+            return $ids;
+        };
+
+        $name = $index->getName();
+        $this->assertSame(['2', '3'], $search([new Document('1', [], $name), new Document(null, ['name' => 'superman'], $name)]));
+
+        // Without an index, the searched index is used
+        $this->assertSame(['2'], $search([new Document('1')]));
+        $this->assertSame(['2'], $search(new Document('1')));
+
+        // Routing is needed to find the liked document on its shard
+        $routed = (new Document('r1', [], $name))->setRouting('tenant-1');
+        $this->assertCount(7, $search([$routed]));
+        $this->assertCount(7, $search($routed));
     }
 
     #[Group('unit')]
