@@ -105,13 +105,13 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
 
     public function offsetExists($offset): bool
     {
-        return isset($this->_resultSets[$offset]);
+        return isset($this->_resultSets[$offset ?? '']);
     }
 
     #[\ReturnTypeWillChange]
     public function offsetGet($offset)
     {
-        return $this->_resultSets[$offset] ?? null;
+        return $this->_resultSets[$offset ?? ''] ?? null;
     }
 
     public function offsetSet($offset, $value): void

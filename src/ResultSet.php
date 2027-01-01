@@ -285,7 +285,7 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     public function offsetExists($offset): bool
     {
-        return isset($this->_results[$offset]);
+        return isset($this->_results[$offset ?? '']);
     }
 
     /**
@@ -322,7 +322,7 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
             throw new InvalidException('ResultSet is a collection of Result only.');
         }
 
-        if (!isset($this->_results[$offset])) {
+        if (!isset($this->_results[$offset ?? ''])) {
             throw new InvalidException('Offset does not exist.');
         }
 
