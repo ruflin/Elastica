@@ -30,7 +30,7 @@ class MoreLikeThis extends AbstractQuery
     /**
      * Set the "like" value.
      *
-     * @param Document|self|string $like
+     * @param array|Document|string $like A document, text, or a list mixing documents, text and raw document definitions
      *
      * @return $this
      */
@@ -160,21 +160,39 @@ class MoreLikeThis extends AbstractQuery
     public function toArray(): array
     {
         $array = parent::toArray();
+        $like = $this->_params['like'] ?? null;
 
-        // If _id is provided, perform MLT on an existing document from the index
-        // If _source is provided, perform MLT on a document provided as an input
-        if (!empty($array['more_like_this']['like']['_id'])) {
-            $doc = $array['more_like_this']['like'];
-            $doc = \array_intersect_key($doc, ['_index' => 1, '_id' => 1]);
-            $array['more_like_this']['like'] = $doc;
-        } elseif (!empty($array['more_like_this']['like']['_source'])) {
-            $doc = $array['more_like_this']['like'];
-            $doc['doc'] = $array['more_like_this']['like']['_source'];
-            unset($doc['_id'], $doc['_source'], $doc['if_seq_no'], $doc['if_primary_term']);
-
-            $array['more_like_this']['like'] = $doc;
+        if (\is_array($like) && \array_is_list($like)) {
+            // Text and raw DSL entries in a list are sent as provided
+            foreach ($like as $key => $item) {
+                if ($item instanceof Document) {
+                    $array['more_like_this']['like'][$key] = $this->normalizeLikeDocument($array['more_like_this']['like'][$key]);
+                }
+            }
+        } elseif (\is_array($like) || $like instanceof Document) {
+            $array['more_like_this']['like'] = $this->normalizeLikeDocument($array['more_like_this']['like']);
         }
 
         return $array;
+    }
+
+    private function normalizeLikeDocument(array $document): array
+    {
+        // Without an index, Elasticsearch falls back to the searched index
+        if ('' === ($document['_index'] ?? null)) {
+            unset($document['_index']);
+        }
+
+        // If _id is provided, perform MLT on an existing document from the index
+        // If _source is provided, perform MLT on a document provided as an input
+        if (!empty($document['_id'])) {
+            return \array_intersect_key($document, ['_index' => 1, '_id' => 1, 'routing' => 1]);
+        }
+        if (!empty($document['_source'])) {
+            $document['doc'] = $document['_source'];
+            unset($document['_id'], $document['_source'], $document['if_seq_no'], $document['if_primary_term']);
+        }
+
+        return $document;
     }
 }
