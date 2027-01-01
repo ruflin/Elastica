@@ -160,6 +160,20 @@ class AbstractDocumentTest extends BaseTest
     }
 
     #[Group('unit')]
+    public function testBulkIndexPreservesExternalVersionZero(): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersion(0);
+        $document->setParam('version_type', 'external');
+
+        $metadata = AbstractDocument::create($document)->getMetadata();
+
+        $this->assertArrayHasKey('version', $metadata);
+        $this->assertSame(0, $metadata['version']);
+        $this->assertSame('external', $metadata['version_type']);
+    }
+
+    #[Group('unit')]
     public function testExternalVersionReplacesConcurrencyControlFromResponse(): void
     {
         $document = $this->createDocumentWithResponseVersionParams();
