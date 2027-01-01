@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Backward Compatibility Breaks
 * The `$args` parameter of `Elastica\Index::forcemerge()` and `Elastica\Index::analyze()` is now declared as `array`, as already documented. Passing any other type throws a `TypeError` [#2364](https://github.com/ruflin/Elastica/pull/2364).
 ### Added
-* Added `clearVersionParams()` to `Document` and `Script`, which removes `version`, `if_seq_no` and `if_primary_term`. Use it to add a document returned by `Index::getDocument()` to another index, which otherwise fails with a version conflict since 9.1.0 [#PRNUM](https://github.com/ruflin/Elastica/pull/PRNUM).
+* Added `clearVersionParams()` to `Document` and `Script`, which removes `version`, `if_seq_no` and `if_primary_term`. Use it to add a document returned by `Index::getDocument()` to another index, which otherwise fails with a version conflict since 9.1.0 [#2384](https://github.com/ruflin/Elastica/pull/2384).
 * Added `HasParent::setInnerHits()` for retrieving matching parent documents [#1615](https://github.com/ruflin/Elastica/issues/1615) [#2340](https://github.com/ruflin/Elastica/pull/2340).
 ### Changed
 ### Deprecated
