@@ -443,7 +443,7 @@ class Client implements ClientInterface
             $action = new Action(Action::OP_TYPE_DELETE);
             $action->setId((string) $id);
 
-            if (!empty($routing)) {
+            if (false !== $routing && null !== $routing && '' !== $routing) {
                 $action->setRouting($routing);
             }
 

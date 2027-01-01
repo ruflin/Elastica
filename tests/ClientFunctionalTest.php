@@ -371,6 +371,34 @@ class ClientFunctionalTest extends BaseTest
         $this->assertEquals(0, $index->search('username:hans')->getTotalHits());
     }
 
+    #[Group('functional')]
+    public function testDeleteIdsWithRoutingZero(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument((new Document('1', ['username' => 'hans']))->setRouting('0'));
+        $index->refresh();
+
+        $client = $index->getClient();
+        $client->deleteIds(['1'], $index, '0');
+
+        $this->assertStringContainsString('"routing":"0"', (string) $client->getLastRequest()->getBody());
+
+        $index->refresh();
+        $this->assertSame(0, $index->count());
+    }
+
+    #[Group('functional')]
+    public function testDeleteIdsWithoutRoutingSendsNoRouting(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['username' => 'hans']));
+
+        $client = $index->getClient();
+        $client->deleteIds(['1'], $index);
+
+        $this->assertStringNotContainsString('routing', (string) $client->getLastRequest()->getBody());
+    }
+
     public function testOneInvalidConnection(): void
     {
         $client = $this->_getClient([
