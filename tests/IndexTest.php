@@ -544,6 +544,40 @@ class IndexTest extends BaseTest
     }
 
     #[Group('functional')]
+    public function testAddLoadedDocumentToAnotherIndex(): void
+    {
+        $source = $this->_createIndex();
+        $target = $this->_createIndex();
+        $source->addDocument(new Document('1', ['title' => 'Hello world']));
+
+        $document = $source->getDocument('1');
+
+        try {
+            $target->addDocument($document);
+            $this->fail('A version conflict was expected.');
+        } catch (ClientResponseException $e) {
+            $this->assertSame(409, $e->getResponse()->getStatusCode());
+        }
+
+        $target->addDocument($document->clearVersionParams());
+
+        $this->assertSame('Hello world', $target->getDocument('1')->get('title'));
+    }
+
+    #[Group('functional')]
+    public function testAddLoadedDocumentsToAnotherIndexInBulk(): void
+    {
+        $source = $this->_createIndex();
+        $target = $this->_createIndex();
+        $source->addDocument(new Document('1', ['title' => 'Hello world']));
+
+        $document = $source->getDocument('1')->clearVersionParams();
+
+        $this->assertTrue($target->addDocuments([$document])->isOk());
+        $this->assertSame('Hello world', $target->getDocument('1')->get('title'));
+    }
+
+    #[Group('functional')]
     public function testClearCache(): void
     {
         $index = $this->_createIndex();
