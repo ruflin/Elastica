@@ -1,0 +1,1 @@
+* Fixed `foreach` over a `ResultSet` stopping at the first offset removed by `unset()`, which silently skipped the remaining results. The remaining results keep their offsets, so `key()` can skip numbers.
