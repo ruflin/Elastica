@@ -328,6 +328,23 @@ class IndexTest extends BaseTest
         $this->assertEquals(0, $response->count());
     }
 
+    #[Group('functional')]
+    public function testDeleteByIdDoesNotTrimTheId(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocuments([
+            new Document('a', ['name' => 'without spaces']),
+            new Document(' a ', ['name' => 'with spaces']),
+        ]);
+        $index->refresh();
+
+        $index->deleteById(' a ');
+        $index->refresh();
+
+        $ids = \array_map(static fn (Document $doc) => $doc->getId(), $index->search()->getDocuments());
+        $this->assertSame(['a'], $ids);
+    }
+
     #[Group('unit')]
     public function testUpdateDocumentsSetsIndex(): void
     {
