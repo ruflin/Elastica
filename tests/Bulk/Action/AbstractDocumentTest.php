@@ -35,6 +35,29 @@ class AbstractDocumentTest extends BaseTest
     }
 
     #[Group('unit')]
+    #[DataProvider('zeroIdAndRoutingProvider')]
+    public function testDocumentZeroIdAndRoutingMetadata(string $opType, int|string $routing): void
+    {
+        $document = new Document('0', ['foo' => 'bar'], 'index');
+        $document->setRouting($routing);
+
+        $action = AbstractDocument::create($document, $opType);
+
+        $this->assertSame(['_id' => '0', '_index' => 'index', 'routing' => $routing], $action->getMetadata());
+    }
+
+    /**
+     * @return iterable<string, array{string, int|string}>
+     */
+    public static function zeroIdAndRoutingProvider(): iterable
+    {
+        foreach ([AbstractDocument::OP_TYPE_INDEX, AbstractDocument::OP_TYPE_CREATE, AbstractDocument::OP_TYPE_UPDATE, AbstractDocument::OP_TYPE_DELETE] as $opType) {
+            yield $opType.' with string routing' => [$opType, '0'];
+            yield $opType.' with integer routing' => [$opType, 0];
+        }
+    }
+
+    #[Group('unit')]
     #[DataProvider('concurrencyControlProvider')]
     public function testDocumentConcurrencyControlMetadata(string $opType, int $sequenceNumber): void
     {

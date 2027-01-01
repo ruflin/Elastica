@@ -1260,6 +1260,35 @@ class IndexTest extends BaseTest
         $this->assertSame('force=true', $lastRequest->getUri()->getQuery());
     }
 
+    #[Group('functional')]
+    public function testAddDocumentsKeepsIdZero(): void
+    {
+        $index = $this->_createIndex();
+
+        $index->addDocuments([new Document('0', ['title' => 'zero'])]);
+        $index->refresh();
+
+        $this->assertSame('zero', $index->getDocument('0')->get('title'));
+    }
+
+    #[Group('functional')]
+    public function testAddAndUpdateDocumentSendRoutingZero(): void
+    {
+        $index = $this->_createIndex();
+        $document = new Document('1', ['title' => 'zero']);
+        $document->setRouting('0');
+
+        $index->addDocument($document);
+        $request = $index->getClient()->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $request);
+        $this->assertSame('routing=0', $request->getUri()->getQuery());
+
+        $index->updateDocument($document);
+        $request = $index->getClient()->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $request);
+        $this->assertSame('routing=0', $request->getUri()->getQuery());
+    }
+
     private function createVersionedDocument(string $title, int $version, string $versionType): Document
     {
         $document = new Document('1', ['title' => $title]);

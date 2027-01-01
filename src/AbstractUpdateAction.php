@@ -515,16 +515,25 @@ class AbstractUpdateAction extends Param
     }
 
     /**
+     * Returns the params which are set. Empty values such as `null`, `''`, `false` and `0` are left out, but the string
+     * `'0'` is kept, as is the integer `0` for `_id` and `routing`.
+     *
      * @param array $fields if empty array all options will be returned
      *
      * @return array
      */
     public function getOptions(array $fields = [])
     {
+        $params = $this->getParams();
+
         if ($fields) {
-            return \array_filter(\array_intersect_key($this->getParams(), \array_flip($fields)));
+            $params = \array_intersect_key($params, \array_flip($fields));
         }
 
-        return \array_filter($this->getParams());
+        return \array_filter(
+            $params,
+            static fn ($value, $key): bool => $value || '0' === $value || (0 === $value && ('_id' === $key || 'routing' === $key)),
+            \ARRAY_FILTER_USE_BOTH
+        );
     }
 }
