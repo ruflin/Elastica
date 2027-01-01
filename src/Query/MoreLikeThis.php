@@ -160,17 +160,16 @@ class MoreLikeThis extends AbstractQuery
     public function toArray(): array
     {
         $array = parent::toArray();
+        $like = $this->_params['like'] ?? null;
 
-        // Only normalize Document objects; raw DSL entries in a list are sent as provided.
-        if (\is_array($this->_params['like'] ?? null)) {
-            foreach ($this->_params['like'] as $key => $value) {
-                if ($value instanceof Document) {
+        if (\is_array($like) && \array_is_list($like)) {
+            // Text and raw DSL entries in a list are sent as provided
+            foreach ($like as $key => $item) {
+                if ($item instanceof Document) {
                     $array['more_like_this']['like'][$key] = $this->normalizeLikeDocument($array['more_like_this']['like'][$key]);
                 }
             }
-        }
-
-        if (\is_array($array['more_like_this']['like'] ?? null)) {
+        } elseif (\is_array($like) || $like instanceof Document) {
             $array['more_like_this']['like'] = $this->normalizeLikeDocument($array['more_like_this']['like']);
         }
 
