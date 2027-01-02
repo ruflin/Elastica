@@ -344,6 +344,7 @@ class Search
 
         $params[self::OPTION_SEARCH_TYPE] ??= self::OPTION_SEARCH_TYPE_QUERY_THEN_FETCH;
         $params['body'] = $query->toArray();
+        unset($params['body']['from']);
 
         if ($indices = $this->getIndices()) {
             $params['index'] = \implode(',', $indices);
