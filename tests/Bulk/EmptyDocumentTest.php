@@ -66,6 +66,24 @@ class EmptyDocumentTest extends BaseTest
         $this->assertSame('{"index":{"_id":"1"}}'."\n{}\n".'{"create":{"_id":"2"}}'."\n{}\n", (string) $bulk);
     }
 
+    #[Group('unit')]
+    public function testEmptyRawUpdateDocAndUpsertAreSentAsObjects(): void
+    {
+        $bulk = new Bulk($this->_getClient());
+        $bulk->addRawData([
+            ['update' => ['_id' => '1']],
+            ['doc' => [], 'doc_as_upsert' => true],
+            ['update' => ['_id' => '2']],
+            ['doc' => ['a' => 1], 'upsert' => []],
+        ]);
+
+        $this->assertSame(
+            '{"update":{"_id":"1"}}'."\n".'{"doc":{},"doc_as_upsert":true}'."\n"
+            .'{"update":{"_id":"2"}}'."\n".'{"doc":{"a":1},"upsert":{}}'."\n",
+            (string) $bulk
+        );
+    }
+
     #[Group('functional')]
     public function testEmptyDocumentsAreAccepted(): void
     {
@@ -105,5 +123,24 @@ class EmptyDocumentTest extends BaseTest
         $this->assertSame([], $index->getDocument('1')->getData());
         $this->assertSame([], $index->getDocument('2')->getData());
         $this->assertSame(['b' => 2], $index->getDocument('3')->getData());
+    }
+
+    #[Group('functional')]
+    public function testEmptyRawUpdatesAndUpsertsAreAccepted(): void
+    {
+        $index = $this->_createIndex();
+
+        $bulk = new Bulk($index->getClient());
+        $bulk->setIndex($index);
+        $bulk->addRawData([
+            ['update' => ['_id' => '1']],
+            ['doc' => [], 'doc_as_upsert' => true],
+            ['update' => ['_id' => '2']],
+            ['doc' => ['a' => 1], 'upsert' => []],
+        ]);
+        $bulk->send();
+
+        $this->assertSame([], $index->getDocument('1')->getData());
+        $this->assertSame([], $index->getDocument('2')->getData());
     }
 }

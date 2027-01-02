@@ -209,7 +209,7 @@ class Action
 
         foreach (['doc', 'upsert'] as $key) {
             if (isset($source[$key])) {
-                $source[$key] = Util::listToObject($source[$key]);
+                $source[$key] = [] === $source[$key] ? new \stdClass() : Util::listToObject($source[$key]);
             }
         }
 
