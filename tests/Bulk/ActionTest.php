@@ -122,4 +122,33 @@ class ActionTest extends BaseTest
         $bulk->send();
         $this->assertSame(['a' => 0], $index->getDocument('3')->getData());
     }
+
+    #[Group('unit')]
+    #[DataProvider('provideIndexingOpTypes')]
+    public function testDocFieldWithStringValueIsNotInsertedAsJson(string $opType): void
+    {
+        $action = new Action($opType, [], ['doc' => 'hello', 'x' => 1]);
+
+        $this->assertSame('{"'.$opType.'":{}}'."\n".'{"doc":"hello","x":1}'."\n", (string) $action);
+    }
+
+    #[Group('functional')]
+    #[DataProvider('provideIndexingOpTypes')]
+    public function testAddDocumentWithDocFieldWithStringValue(string $opType): void
+    {
+        $index = $this->_createIndex();
+
+        $bulk = new Bulk($index->getClient());
+        $bulk->setIndex($index);
+        $bulk->addDocument(new Document('1', ['doc' => 'hello', 'x' => 1]), $opType);
+        $bulk->send();
+
+        $this->assertSame(['doc' => 'hello', 'x' => 1], $index->getDocument('1')->getData());
+    }
+
+    public static function provideIndexingOpTypes(): iterable
+    {
+        yield 'index' => [Action::OP_TYPE_INDEX];
+        yield 'create' => [Action::OP_TYPE_CREATE];
+    }
 }

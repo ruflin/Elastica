@@ -17,7 +17,7 @@ use Elastica\Param;
 class ScriptFields extends Param
 {
     /**
-     * @param array<string, AbstractScript> $scripts OPTIONAL
+     * @param array<array-key, AbstractScript> $scripts OPTIONAL
      */
     public function __construct(array $scripts = [])
     {
@@ -44,7 +44,7 @@ class ScriptFields extends Param
     }
 
     /**
-     * @param array<string, AbstractScript> $scripts Associative array of string => Elastica\Script\Script
+     * @param array<array-key, AbstractScript> $scripts Associative array of string => Elastica\Script\Script
      *
      * @return $this
      */
@@ -52,7 +52,8 @@ class ScriptFields extends Param
     {
         $this->_params = [];
         foreach ($scripts as $name => $script) {
-            $this->addScript($name, $script);
+            // PHP turns the name "0" into an integer key
+            $this->addScript((string) $name, $script);
         }
 
         return $this;

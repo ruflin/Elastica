@@ -184,11 +184,11 @@ class Action
     }
 
     /**
-     * Whether `doc` or, for an update, `upsert` is already JSON encoded and has to be inserted as it is.
+     * Whether an update has an already JSON encoded `doc` or `upsert`, which has to be inserted as it is.
      */
     private function _hasJsonStringDocument(array $source): bool
     {
-        return \is_string($source['doc'] ?? null)
-            || (self::OP_TYPE_UPDATE === $this->_opType && \is_string($source['upsert'] ?? null));
+        return self::OP_TYPE_UPDATE === $this->_opType
+            && (\is_string($source['doc'] ?? null) || \is_string($source['upsert'] ?? null));
     }
 }
