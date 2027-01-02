@@ -43,6 +43,10 @@ class FieldNameZeroDocumentTest extends BaseTest
         $document->setUpsert(['0' => 'y']);
         yield 'update with upsert' => [$document, Action::OP_TYPE_UPDATE, '{"doc":{"0":"x"},"upsert":{"0":"y"}}'];
 
+        $document = new Document('1', '{"a":1}');
+        $document->setUpsert(['0' => 'y']);
+        yield 'update with JSON string and upsert' => [$document, Action::OP_TYPE_UPDATE, '{"doc": {"a":1}, "upsert": {"0":"y"}}'];
+
         $script = new Script('ctx._source.foo = params["0"]', ['0' => 'x']);
         $script->setUpsert(['0' => 'y']);
         yield 'script with upsert' => [

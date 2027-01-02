@@ -71,6 +71,8 @@ use Elastica\Suggest\AbstractSuggest;
  */
 class Query extends Param
 {
+    use FieldMapTrait;
+
     /**
      * If the current query has a suggest in it.
      *
@@ -112,7 +114,7 @@ class Query extends Param
     public static function create($query): self
     {
         return match (true) {
-            empty($query) => new static(new MatchAll()),
+            empty($query) && '0' !== $query => new static(new MatchAll()),
             $query instanceof self => $query,
             $query instanceof AbstractSuggest => new static(new Suggest($query)),
             $query instanceof AbstractQuery, $query instanceof Suggest, $query instanceof Collapse, \is_array($query) => new static($query),
@@ -214,15 +216,36 @@ class Query extends Param
     }
 
     /**
-     * Adds a highlight argument.
+     * Adds highlight arguments to the ones already set.
      *
-     * @param mixed $highlight Add highlight argument
+     * Fields are combined, any other argument replaces an earlier one of the same name.
+     *
+     * @param mixed $highlight Highlight arguments in the same format as for setHighlight()
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/search-request-highlighting.html
      */
     public function addHighlight($highlight): self
     {
-        return $this->addParam('highlight', $highlight);
+        if ($highlight instanceof \stdClass) {
+            $highlight = (array) $highlight;
+        }
+
+        // Anything else cannot be merged and is appended as before.
+        if (!\is_array($highlight)) {
+            return $this->addParam('highlight', $highlight);
+        }
+
+        if ([] === $highlight) {
+            return $this;
+        }
+
+        $current = (array) ($this->_params['highlight'] ?? []);
+
+        if (isset($current['fields'], $highlight['fields'])) {
+            $highlight['fields'] = $this->_mergeHighlightFields((array) $current['fields'], (array) $highlight['fields']);
+        }
+
+        return $this->setParam('highlight', \array_replace($current, $highlight));
     }
 
     /**
@@ -294,7 +317,7 @@ class Query extends Param
     /**
      * Set script fields.
      *
-     * @param array<string, AbstractScript>|ScriptFields $scriptFields Script fields
+     * @param array<array-key, AbstractScript>|ScriptFields $scriptFields Script fields
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/search-request-body.html#request-body-search-script-fields
      */
@@ -346,11 +369,20 @@ class Query extends Param
 
         $array = $this->_convertArrayable($this->_params);
 
+        if (isset($array['aggs'])) {
+            $array['aggs'] = $this->_keyedByName($array['aggs']);
+        }
+
         if (isset($array['suggest'])) {
             $array['suggest'] = $array['suggest']['suggest'];
         }
 
-        return $array;
+        // no script fields, or ones named "0", "1", ..., would be sent as a JSON list
+        if (\is_array($array['script_fields'] ?? null) && \array_is_list($array['script_fields'])) {
+            $array['script_fields'] = (object) $array['script_fields'];
+        }
+
+        return $this->_keepSearchFieldMaps($array);
     }
 
     /**
@@ -452,13 +484,19 @@ class Query extends Param
     }
 
     /**
-     * @param array<string, float> $indicesBoost
+     * @param array<int|string, float> $indicesBoost
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/search-multiple-indices.html#index-boost
      */
     public function setIndicesBoost(array $indicesBoost): self
     {
-        return $this->setParam('indices_boost', \array_chunk($indicesBoost, 1, true));
+        $boosts = [];
+        foreach (\array_chunk($indicesBoost, 1, true) as $boost) {
+            // PHP turns the key "0" into an integer, so this map would be sent as a JSON list.
+            $boosts[] = \array_is_list($boost) ? (object) $boost : $boost;
+        }
+
+        return $this->setParam('indices_boost', $boosts);
     }
 
     /**

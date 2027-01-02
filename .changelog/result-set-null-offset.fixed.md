@@ -1,0 +1,1 @@
+* Fixed PHP 8.5 "Using null as an array offset is deprecated" notices from `ResultSet` and `Multi\ResultSet`, for example on `isset($resultSet[null])` or `$resultSet[] = $result`. The behaviour is unchanged [#2401](https://github.com/ruflin/Elastica/pull/2401).

@@ -58,4 +58,20 @@ class SettingsTest extends BaseTest
         // 2 docs should be in each index
         $this->assertEquals(2, $index->count());
     }
+
+    #[Group('functional')]
+    public function testGetPersistentWithDotNotation(): void
+    {
+        $settings = new Settings($this->_getClient());
+        $settings->setPersistent('cluster.routing.allocation.enable', 'primaries');
+
+        try {
+            $this->assertSame('primaries', $settings->getPersistent('cluster.routing.allocation.enable'));
+            $this->assertSame(['enable' => 'primaries'], $settings->getPersistent('cluster.routing.allocation'));
+            $this->assertNull($settings->getPersistent('cluster.routing.allocation.missing'));
+            $this->assertNull($settings->getPersistent('cluster.routing.allocation.enable.0'));
+        } finally {
+            $settings->setPersistent('cluster.routing.allocation.enable', null);
+        }
+    }
 }

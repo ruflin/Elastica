@@ -37,12 +37,23 @@ class MoreLikeThis extends AbstractQuery
      */
     public function setLike($like): self
     {
-        // The only valid non-list array is a single raw document, which needs an ID or a source.
-        if (\is_array($like) && !\array_is_list($like) && !isset($like['_id']) && !isset($like['doc']) && !isset($like['_source'])) {
-            throw new InvalidException('Like must be a list or a single document. Use array_values() to reindex the list.');
-        }
+        $this->assertListOrSingleDocument($like, 'Like');
 
         return $this->setParam('like', $like);
+    }
+
+    /**
+     * Set the "unlike" value, whose terms are excluded from the query.
+     *
+     * @param array|Document|string $unlike A document, text, or a list mixing documents, text and raw document definitions
+     *
+     * @return $this
+     */
+    public function setUnlike($unlike): self
+    {
+        $this->assertListOrSingleDocument($unlike, 'Unlike');
+
+        return $this->setParam('unlike', $unlike);
     }
 
     /**
@@ -166,20 +177,35 @@ class MoreLikeThis extends AbstractQuery
     public function toArray(): array
     {
         $array = parent::toArray();
-        $like = $this->_params['like'] ?? null;
 
-        if (\is_array($like) && \array_is_list($like)) {
-            // Text and raw DSL entries in a list are sent as provided
-            foreach ($like as $key => $item) {
-                if ($item instanceof Document) {
-                    $array['more_like_this']['like'][$key] = $this->normalizeLikeDocument($array['more_like_this']['like'][$key]);
+        // Elasticsearch accepts the same items in "unlike" as in "like"
+        foreach (['like', 'unlike'] as $name) {
+            $value = $this->_params[$name] ?? null;
+
+            if (\is_array($value) && \array_is_list($value)) {
+                // Text and raw DSL entries in a list are sent as provided
+                foreach ($value as $key => $item) {
+                    if ($item instanceof Document) {
+                        $array['more_like_this'][$name][$key] = $this->normalizeLikeDocument($array['more_like_this'][$name][$key]);
+                    }
                 }
+            } elseif (\is_array($value) || $value instanceof Document) {
+                $array['more_like_this'][$name] = $this->normalizeLikeDocument($array['more_like_this'][$name]);
             }
-        } elseif (\is_array($like) || $like instanceof Document) {
-            $array['more_like_this']['like'] = $this->normalizeLikeDocument($array['more_like_this']['like']);
         }
 
         return $array;
+    }
+
+    /**
+     * @param array|Document|string $value
+     */
+    private function assertListOrSingleDocument($value, string $name): void
+    {
+        // The only valid non-list array is a single raw document, which needs an ID or a source.
+        if (\is_array($value) && !\array_is_list($value) && !isset($value['_id']) && !isset($value['doc']) && !isset($value['_source'])) {
+            throw new InvalidException($name.' must be a list or a single document. Use array_values() to reindex the list.');
+        }
     }
 
     private function normalizeLikeDocument(array $document): array
@@ -191,7 +217,7 @@ class MoreLikeThis extends AbstractQuery
 
         // If _id is provided, perform MLT on an existing document from the index
         // If _source is provided, perform MLT on a document provided as an input
-        if (!empty($document['_id'])) {
+        if ('' !== (string) ($document['_id'] ?? '')) {
             return \array_intersect_key($document, ['_index' => 1, '_id' => 1, 'routing' => 1]);
         }
         if (!empty($document['_source'])) {

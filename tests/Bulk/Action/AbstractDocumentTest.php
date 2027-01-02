@@ -201,6 +201,30 @@ class AbstractDocumentTest extends BaseTest
         );
     }
 
+    #[Group('unit')]
+    #[DataProvider('zeroValueProvider')]
+    public function testZeroIdAndRoutingAreSent(string $opType, int|string $routing): void
+    {
+        $document = new Document('0', ['foo' => 'bar'], 'index');
+        $document->setRouting($routing);
+
+        $this->assertSame(
+            ['_id' => '0', '_index' => 'index', 'routing' => $routing],
+            AbstractDocument::create($document, $opType)->getMetadata()
+        );
+    }
+
+    /**
+     * @return iterable<string, array{string, int|string}>
+     */
+    public static function zeroValueProvider(): iterable
+    {
+        foreach ([AbstractDocument::OP_TYPE_INDEX, AbstractDocument::OP_TYPE_CREATE, AbstractDocument::OP_TYPE_UPDATE, AbstractDocument::OP_TYPE_DELETE] as $opType) {
+            yield $opType.' with string routing' => [$opType, '0'];
+            yield $opType.' with integer routing' => [$opType, 0];
+        }
+    }
+
     private function createDocumentWithResponseVersionParams(): Document
     {
         $document = new Document('1', ['foo' => 'bar'], 'index');

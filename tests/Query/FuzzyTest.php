@@ -124,6 +124,16 @@ class FuzzyTest extends BaseTest
     }
 
     #[Group('unit')]
+    public function testResetSingleFieldNamedZero(): void
+    {
+        $fuzzy = new Fuzzy('0', 'value');
+        $fuzzy->setField('0', 'other');
+
+        $this->assertSame(['value' => 'other'], $fuzzy->getParam('0'));
+        $this->assertCount(1, $fuzzy->getParams());
+    }
+
+    #[Group('unit')]
     public function testOnlySetSingleField(): void
     {
         $fuzzy = new Fuzzy();

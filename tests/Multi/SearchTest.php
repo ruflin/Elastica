@@ -88,6 +88,55 @@ class SearchTest extends BaseTest
         $this->assertCount(0, $searches);
     }
 
+    #[Group('unit')]
+    public function testAddSearchKeepsFalsyKeys(): void
+    {
+        $client = $this->_getClient();
+        $multiSearch = new MultiSearch($client);
+
+        $search1 = new Search($client);
+        $search2 = new Search($client);
+        $search3 = new Search($client);
+        $search4 = new Search($client);
+
+        $multiSearch->addSearch($search1, 5);
+        $multiSearch->addSearch($search2, 0);
+        $multiSearch->addSearch($search3, '0');
+        $multiSearch->addSearch($search4, '');
+
+        $this->assertSame([5 => $search1, 0 => $search3, '' => $search4], $multiSearch->getSearches());
+    }
+
+    #[Group('unit')]
+    public function testAddSearchesKeepsKeyZeroOfNonListArray(): void
+    {
+        $client = $this->_getClient();
+        $multiSearch = new MultiSearch($client);
+
+        $search1 = new Search($client);
+        $search2 = new Search($client);
+
+        $multiSearch->addSearches([5 => $search1, 0 => $search2]);
+
+        $this->assertSame([5 => $search1, 0 => $search2], $multiSearch->getSearches());
+    }
+
+    #[Group('unit')]
+    public function testAddSearchesAppendsList(): void
+    {
+        $client = $this->_getClient();
+        $multiSearch = new MultiSearch($client);
+
+        $search1 = new Search($client);
+        $search2 = new Search($client);
+        $search3 = new Search($client);
+
+        $multiSearch->addSearch($search1);
+        $multiSearch->addSearches([$search2, $search3]);
+
+        $this->assertSame([$search1, $search2, $search3], $multiSearch->getSearches());
+    }
+
     #[Group('functional')]
     public function testSearch(): void
     {

@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+* `MoreLikeThis` now references the stored document when it is given a `Document` with the ID `0`, instead of treating it as a document without an ID [#2379](https://github.com/ruflin/Elastica/issues/2379) [#2383](https://github.com/ruflin/Elastica/pull/2383).
 * `MoreLikeThis::setLike()` now serialises lists of `Document` objects using the same rules as individual documents. Documents with an ID now keep their `routing`, and an empty index is no longer sent, so the searched index is used [#1636](https://github.com/ruflin/Elastica/issues/1636) [#2341](https://github.com/ruflin/Elastica/pull/2341).
 * `Elastica\Client::updateDocument()` now applies the `retryOnConflict` client config, as documented, and `setRetryOnConflict()` of a `Script`. Both were silently ignored [#2374](https://github.com/ruflin/Elastica/pull/2374).
 * Bulk index actions now preserve external version `0` [#2377](https://github.com/ruflin/Elastica/issues/2377) [#2381](https://github.com/ruflin/Elastica/pull/2381).

@@ -6,8 +6,12 @@ namespace Elastica\Test;
 
 use Elastica\Document;
 use Elastica\Exception\InvalidException;
+use Elastica\Query;
+use Elastica\Response;
 use Elastica\Result;
+use Elastica\ResultSet;
 use Elastica\Test\Base as BaseTest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -102,5 +106,67 @@ class ResultSetTest extends BaseTest
         $index->refresh();
 
         $index->search('elastica search')[3];
+    }
+
+    /**
+     * @param int[]    $unset
+     * @param string[] $expected
+     */
+    #[Group('unit')]
+    #[DataProvider('unsetOffsetsProvider')]
+    public function testIterationSkipsUnsetOffsets(array $unset, array $expected): void
+    {
+        $resultSet = $this->buildResultSet();
+
+        foreach ($unset as $offset) {
+            unset($resultSet[$offset]);
+        }
+
+        // Iterate twice to make sure rewind() works as well
+        for ($i = 0; $i < 2; ++$i) {
+            $ids = [];
+            foreach ($resultSet as $offset => $result) {
+                $this->assertSame($resultSet[$offset], $result);
+                $ids[$offset] = $result->getId();
+            }
+
+            $this->assertSame($expected, $ids);
+        }
+    }
+
+    public static function unsetOffsetsProvider(): iterable
+    {
+        yield 'first' => [[0], [1 => 'b', 2 => 'c', 3 => 'd']];
+        yield 'middle' => [[1], [0 => 'a', 2 => 'c', 3 => 'd']];
+        yield 'last' => [[3], [0 => 'a', 1 => 'b', 2 => 'c']];
+        yield 'consecutive' => [[1, 2], [0 => 'a', 3 => 'd']];
+        yield 'all but last' => [[0, 1, 2], [3 => 'd']];
+        yield 'all' => [[0, 1, 2, 3], []];
+    }
+
+    #[Group('unit')]
+    public function testUnsetDuringIterationVisitsEveryResult(): void
+    {
+        $resultSet = $this->buildResultSet();
+        unset($resultSet[1]);
+
+        $ids = [];
+        foreach ($resultSet as $offset => $result) {
+            $ids[] = $result->getId();
+            unset($resultSet[$offset]);
+        }
+
+        $this->assertSame(['a', 'c', 'd'], $ids);
+        $this->assertCount(0, $resultSet);
+    }
+
+    private function buildResultSet(): ResultSet
+    {
+        $results = \array_map(
+            static fn (string $id): Result => new Result(['_id' => $id]),
+            ['a', 'b', 'c', 'd']
+        );
+
+        return new ResultSet(new Response(''), new Query(), $results);
     }
 }

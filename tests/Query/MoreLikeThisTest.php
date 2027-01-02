@@ -55,6 +55,41 @@ class MoreLikeThisTest extends BaseTest
         ], $query->toArray());
     }
 
+    #[Group('unit')]
+    public function testUnlikeDocument(): void
+    {
+        $stored = new Document('1', ['title' => 'Stored source'], 'articles');
+        $query = new MoreLikeThis();
+        $query->setParam('unlike', $stored);
+
+        $expected = ['more_like_this' => ['unlike' => ['_id' => '1', '_index' => 'articles']]];
+        $this->assertEquals($expected, $query->toArray());
+        $this->assertSame($stored, $query->getParam('unlike'));
+        $this->assertSame(['title' => 'Stored source'], $stored->getData());
+    }
+
+    #[Group('unit')]
+    public function testUnlikeDocumentList(): void
+    {
+        $raw = ['_id' => '2', '_index' => 'articles', 'routing' => 'tenant-42', 'fields' => ['title']];
+        $query = new MoreLikeThis();
+        $query->setParam('unlike', [
+            'some text',
+            new Document('1', [], 'articles'),
+            new Document('', ['title' => 'An artificial document']),
+            $raw,
+        ]);
+
+        $this->assertSame([
+            'more_like_this' => ['unlike' => [
+                'some text',
+                ['_id' => '1', '_index' => 'articles'],
+                ['doc' => ['title' => 'An artificial document']],
+                $raw,
+            ]],
+        ], $query->toArray());
+    }
+
     #[Group('functional')]
     public function testSearch(): void
     {
@@ -137,6 +172,18 @@ class MoreLikeThisTest extends BaseTest
         $mltQuery->setLike($doc);
 
         $this->assertEquals(4, $index->count($mltQuery));
+
+        $mltQuery = new MoreLikeThis();
+        $mltQuery->setMinTermFrequency(1);
+        $mltQuery->setMinDocFrequency(1);
+        $mltQuery->setLike($doc);
+
+        // Exclude the terms of documents passed as "unlike"
+        $mltQuery->setUnlike($index->getDocument(4));
+        $this->assertEquals(2, $index->count($mltQuery));
+
+        $mltQuery->setUnlike([new Document('', ['name' => 'batman'], 'elastica_test')]);
+        $this->assertEquals(2, $index->count($mltQuery));
 
         $mltQuery = new MoreLikeThis();
         $mltQuery->setMinTermFrequency(1);
@@ -288,6 +335,60 @@ class MoreLikeThisTest extends BaseTest
     }
 
     #[Group('unit')]
+    public function testSetUnlike(): void
+    {
+        $query = new MoreLikeThis();
+        $this->assertSame($query, $query->setUnlike('hello world'));
+
+        $this->assertSame(['more_like_this' => ['unlike' => 'hello world']], $query->toArray());
+    }
+
+    #[Group('unit')]
+    public function testSetUnlikeAcceptsDocument(): void
+    {
+        $document = new Document('1', [], 'index');
+        $query = new MoreLikeThis();
+        $query->setUnlike($document);
+
+        $this->assertSame($document, $query->getParam('unlike'));
+        $this->assertSame(['more_like_this' => ['unlike' => ['_id' => '1', '_index' => 'index']]], $query->toArray());
+    }
+
+    /**
+     * @param array<int|string, mixed> $unlike
+     */
+    #[Group('unit')]
+    #[DataProvider('invalidLikeProvider')]
+    public function testSetUnlikeRejectsNonListArrays(array $unlike): void
+    {
+        $query = new MoreLikeThis();
+        $query->setUnlike('existing');
+
+        try {
+            $query->setUnlike($unlike);
+            $this->fail('Expected an InvalidException.');
+        } catch (InvalidException $e) {
+            $this->assertSame('Unlike must be a list or a single document. Use array_values() to reindex the list.', $e->getMessage());
+        }
+
+        $this->assertSame('existing', $query->getParam('unlike'));
+    }
+
+    /**
+     * @param array<int|string, mixed> $unlike
+     * @param array<int|string, mixed> $expected
+     */
+    #[Group('unit')]
+    #[DataProvider('validLikeProvider')]
+    public function testSetUnlikeAcceptsListsAndRawDocuments(array $unlike, array $expected): void
+    {
+        $query = new MoreLikeThis();
+        $query->setUnlike($unlike);
+
+        $this->assertSame(['more_like_this' => ['unlike' => $expected]], $query->toArray());
+    }
+
+    #[Group('unit')]
     public function testSetBoost(): void
     {
         $query = new MoreLikeThis();
@@ -414,6 +515,18 @@ class MoreLikeThisTest extends BaseTest
             ],
             ],
             $data
+        );
+    }
+
+    #[Group('unit')]
+    public function testToArrayForIdZero(): void
+    {
+        $query = new MoreLikeThis();
+        $query->setLike(new Document('0', [], 'index'));
+
+        $this->assertEquals(
+            ['more_like_this' => ['like' => ['_id' => '0', '_index' => 'index']]],
+            $query->toArray()
         );
     }
 

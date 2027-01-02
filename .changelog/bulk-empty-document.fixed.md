@@ -1,0 +1,1 @@
+* Fixed documents without any fields breaking bulk requests: index and create now send `{}` as source, and updates send `{}` for an empty `doc` or `upsert`, so an empty upsert document is no longer left out [#2418](https://github.com/ruflin/Elastica/pull/2418).

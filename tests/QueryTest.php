@@ -60,6 +60,29 @@ class QueryTest extends BaseTest
     }
 
     #[Group('unit')]
+    public function testCreateWithStringZeroSearchesForZero(): void
+    {
+        $this->assertEquals(
+            ['query' => ['query_string' => ['query' => '0']]],
+            Query::create('0')->toArray()
+        );
+    }
+
+    #[Group('unit')]
+    #[DataProvider('emptyQueryProvider')]
+    public function testCreateWithEmptyValueMatchesAll(mixed $empty): void
+    {
+        $this->assertEquals(['query' => ['match_all' => new \stdClass()]], Query::create($empty)->toArray());
+    }
+
+    public static function emptyQueryProvider(): iterable
+    {
+        yield 'null' => [null];
+        yield 'empty string' => [''];
+        yield 'empty array' => [[]];
+    }
+
+    #[Group('unit')]
     public function testArrayQuery(): void
     {
         $query = [
@@ -531,6 +554,32 @@ class QueryTest extends BaseTest
         ];
 
         $this->assertSame($expected, $query->toArray());
+    }
+
+    #[Group('unit')]
+    public function testIndicesBoostOfIndexNamedZeroIsSentAsObject(): void
+    {
+        $query = (new Query())->setIndicesBoost(['0' => 2.0, '1' => 3.0]);
+
+        $this->assertSame('[{"0":2},{"1":3}]', \json_encode($query->toArray()['indices_boost']));
+    }
+
+    #[Group('functional')]
+    public function testIndicesBoostOfIndexNamedZero(): void
+    {
+        $index = $this->_getClient()->getIndex('0');
+        $index->create([], ['recreate' => true]);
+        $index->addDocument(new Document('1', ['field' => 'value']));
+        $index->refresh();
+
+        $query = (new Query(new Term(['field.keyword' => 'value'])))->setIndicesBoost(['0' => 2.0]);
+        $unboosted = new Query(new Term(['field.keyword' => 'value']));
+
+        $this->assertEqualsWithDelta(
+            2 * $index->search($unboosted)->getMaxScore(),
+            $index->search($query)->getMaxScore(),
+            0.0001
+        );
     }
 
     #[Group('unit')]
