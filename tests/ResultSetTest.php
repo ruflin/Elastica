@@ -160,6 +160,30 @@ class ResultSetTest extends BaseTest
         $this->assertCount(0, $resultSet);
     }
 
+    #[Group('unit')]
+    public function testIterationWithOutOfOrderNegativeAndSparseKeys(): void
+    {
+        $results = [
+            2 => new Result(['_id' => 'two']),
+            -1 => new Result(['_id' => 'neg']),
+            0 => new Result(['_id' => 'zero']),
+            1_000_000 => new Result(['_id' => 'million']),
+        ];
+        $resultSet = new ResultSet(new Response(''), new Query(), $results);
+
+        $ids = [];
+        foreach ($resultSet as $offset => $result) {
+            $ids[$offset] = $result->getId();
+        }
+
+        $this->assertSame([
+            2 => 'two',
+            -1 => 'neg',
+            0 => 'zero',
+            1_000_000 => 'million',
+        ], $ids);
+    }
+
     private function buildResultSet(): ResultSet
     {
         $results = \array_map(
