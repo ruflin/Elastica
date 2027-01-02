@@ -44,6 +44,8 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     private $_results;
 
+    private bool $_currentUnset = false;
+
     /**
      * @param Result[] $results
      */
@@ -52,6 +54,7 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
         $this->_query = $query;
         $this->_response = $response;
         $this->_results = $results;
+        $this->rewind();
     }
 
     /**
@@ -245,12 +248,14 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     public function next(): void
     {
-        // Offsets removed by offsetUnset() leave holes, which have to be skipped
-        $lastKey = (int) \array_key_last($this->_results);
+        if ($this->_currentUnset) {
+            $this->_currentUnset = false;
+        } else {
+            \next($this->_results);
+        }
 
-        do {
-            ++$this->_position;
-        } while (!isset($this->_results[$this->_position]) && $this->_position < $lastKey);
+        $key = \key($this->_results);
+        $this->_position = \is_int($key) ? $key : $this->_position + 1;
     }
 
     /**
@@ -270,7 +275,7 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     public function valid(): bool
     {
-        return isset($this->_results[$this->key()]);
+        return null !== \key($this->_results) && isset($this->_results[$this->key()]);
     }
 
     /**
@@ -278,11 +283,10 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     public function rewind(): void
     {
-        $this->_position = 0;
-
-        if (!isset($this->_results[0]) && [] !== $this->_results) {
-            $this->next();
-        }
+        \reset($this->_results);
+        $key = \key($this->_results);
+        $this->_position = \is_int($key) ? $key : 0;
+        $this->_currentUnset = false;
     }
 
     /**
@@ -347,6 +351,11 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     public function offsetUnset($offset): void
     {
+        $before = \key($this->_results);
         unset($this->_results[$offset]);
+
+        if (null !== $before && \key($this->_results) !== $before) {
+            $this->_currentUnset = true;
+        }
     }
 }
