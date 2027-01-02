@@ -664,6 +664,30 @@ class ClientFunctionalTest extends BaseTest
         yield 'script, string upsert' => [new Script('ctx._source.field1 = "script"'), '{"field1":"upsert"}'];
     }
 
+    public function testUpdateDocumentWithJsonStringPreservesNullValues(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['field1' => 'value1', 'field2' => 'value2']));
+
+        $doc = new Document('1', ['field1' => null]);
+        $doc->setUpsert(new Document('1', '{"field1":"upsert"}'));
+        $index->updateDocument($doc);
+
+        $this->assertSame(['field1' => null, 'field2' => 'value2'], $index->getDocument('1')->getData());
+
+        $script = new Script('ctx._source.field2 = params.val', ['val' => null]);
+        $script->setUpsert(new Document('1', '{"field2":"upsert"}'));
+        $index->getClient()->updateDocument('1', $script, $index->getName());
+
+        $this->assertSame(['field1' => null, 'field2' => null], $index->getDocument('1')->getData());
+
+        $upsertDoc = new Document('2', '{"field1":"doc"}');
+        $upsertDoc->setUpsert(new Document('2', ['field1' => null]));
+        $index->updateDocument($upsertDoc);
+
+        $this->assertSame(['field1' => null], $index->getDocument('2')->getData());
+    }
+
     public function testDocAsUpsert(): void
     {
         $index = $this->_createIndex();
