@@ -53,7 +53,10 @@ class Action
 
         if ($this->hasSource()) {
             $source = $this->getSource();
-            if (\is_string($source)) {
+            if ([] === $source) {
+                // An empty array would be encoded as a JSON list.
+                $string .= '{}';
+            } elseif (\is_string($source)) {
                 $string .= $source;
             } elseif (\is_array($source) && \array_key_exists('doc', $source) && \is_string($source['doc'])) {
                 if (isset($source['doc_as_upsert'])) {

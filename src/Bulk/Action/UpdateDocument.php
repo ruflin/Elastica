@@ -18,16 +18,12 @@ class UpdateDocument extends IndexDocument
     {
         parent::setDocument($document);
 
-        $source = ['doc' => $document->getData()];
+        $source = ['doc' => self::_toObject($document->getData())];
 
         if ($document->getDocAsUpsert()) {
             $source['doc_as_upsert'] = true;
         } elseif ($document->hasUpsert()) {
-            $upsert = $document->getUpsert()->getData();
-
-            if (!empty($upsert)) {
-                $source['upsert'] = $upsert;
-            }
+            $source['upsert'] = self::_toObject($document->getUpsert()->getData());
         }
 
         $this->setSource($source);
@@ -43,19 +39,27 @@ class UpdateDocument extends IndexDocument
         $source = $script->toArray();
 
         if ($script->hasUpsert()) {
-            $upsert = $script->getUpsert()->getData();
+            $source['upsert'] = self::_toObject($script->getUpsert()->getData());
 
-            if (!empty($upsert)) {
-                $source['upsert'] = $upsert;
-
-                if ($script->getScriptedUpsert()) {
-                    $source['scripted_upsert'] = true;
-                }
+            if ($script->getScriptedUpsert()) {
+                $source['scripted_upsert'] = true;
             }
         }
 
         $this->setSource($source);
 
         return $this;
+    }
+
+    /**
+     * `doc` and `upsert` have to be JSON objects, but an empty array is encoded as a list.
+     *
+     * @param array|string $data
+     *
+     * @return array|\stdClass|string
+     */
+    private static function _toObject($data)
+    {
+        return [] === $data ? new \stdClass() : $data;
     }
 }
