@@ -67,7 +67,6 @@ class FieldNameZeroMapsTest extends Base
     #[Group('unit')]
     public function testAddSort(): void
     {
-        // @phpstan-ignore argument.type (PHP turns the key "0" into an integer)
         $query = (new Query())->addSort(['0' => 'asc']);
 
         $this->assertStringContainsString('"sort":[{"0":"asc"}]', JSON::stringify($query->toArray()));
@@ -129,7 +128,6 @@ class FieldNameZeroMapsTest extends Base
         $index->refresh();
 
         $query = new Query(new QueryString('0:ruflin'));
-        // @phpstan-ignore argument.type (PHP turns the key "0" into an integer)
         $query->addSort(['0' => 'asc']);
         $query->setHighlight(['fields' => ['0' => new \stdClass()]]);
         $query->setParam('runtime_mappings', ['0' => ['type' => 'keyword']]);

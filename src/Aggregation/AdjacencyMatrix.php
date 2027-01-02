@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Elastica\Aggregation;
 
 use Elastica\Query\AbstractQuery;
+use Elastica\Util;
 
 class AdjacencyMatrix extends AbstractAggregation
 {
@@ -23,7 +24,7 @@ class AdjacencyMatrix extends AbstractAggregation
         $array = parent::toArray();
 
         if (isset($array['adjacency_matrix']['filters'])) {
-            $array['adjacency_matrix']['filters'] = $this->_keyedByName($array['adjacency_matrix']['filters']);
+            $array['adjacency_matrix']['filters'] = Util::listToObject($array['adjacency_matrix']['filters']);
         }
 
         return $array;

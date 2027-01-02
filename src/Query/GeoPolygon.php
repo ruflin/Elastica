@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Elastica\Query;
 
+use Elastica\Util;
+
 /**
  * Geo polygon query.
  *
@@ -42,7 +44,7 @@ class GeoPolygon extends AbstractQuery
     public function toArray(): array
     {
         return [
-            'geo_polygon' => $this->_keyedByField([
+            'geo_polygon' => Util::listToObject([
                 $this->_key => [
                     'points' => $this->_points,
                 ],

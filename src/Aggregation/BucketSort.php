@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Elastica\Aggregation;
 
 use Elastica\Exception\InvalidException;
+use Elastica\Util;
 
 class BucketSort extends AbstractAggregation implements GapPolicyInterface
 {
@@ -19,9 +20,9 @@ class BucketSort extends AbstractAggregation implements GapPolicyInterface
         $array = parent::toArray();
 
         // Each sort entry is keyed by aggregation name.
-        if (isset($array['bucket_sort']['sort'])) {
+        if (isset($array['bucket_sort']['sort']) && \is_array($array['bucket_sort']['sort'])) {
             $array['bucket_sort']['sort'] = \array_map(
-                fn ($sort) => \is_array($sort) ? $this->_keyedByName($sort) : $sort,
+                Util::listToObject(...),
                 $array['bucket_sort']['sort']
             );
         }

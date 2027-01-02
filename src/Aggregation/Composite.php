@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Elastica\Aggregation;
 
+use Elastica\Util;
+
 class Composite extends AbstractAggregation
 {
     /**
@@ -39,12 +41,12 @@ class Composite extends AbstractAggregation
         $array = parent::toArray();
 
         // Sources and the "after" checkpoint are keyed by source name.
-        if (isset($array['composite']['sources'])) {
-            $array['composite']['sources'] = \array_map($this->_keyedByName(...), $array['composite']['sources']);
+        if (isset($array['composite']['sources']) && \is_array($array['composite']['sources'])) {
+            $array['composite']['sources'] = \array_map(Util::listToObject(...), $array['composite']['sources']);
         }
 
         if (isset($array['composite']['after'])) {
-            $array['composite']['after'] = $this->_keyedByName($array['composite']['after']);
+            $array['composite']['after'] = Util::listToObject($array['composite']['after']);
         }
 
         return $array;

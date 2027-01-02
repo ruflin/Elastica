@@ -135,18 +135,19 @@ abstract class AbstractAggregation extends Param implements NameableInterface
 
         // "order" is keyed by aggregation name: either one map or a list of maps.
         if (isset($array[$baseName]['order']) && \is_array($order = $array[$baseName]['order'])) {
-            $array[$baseName]['order'] = \is_array($order[0] ?? null)
-                ? \array_map($this->_keyedByName(...), $order)
-                : $this->_keyedByName($order);
+            $firstOrder = $order[0] ?? null;
+            $array[$baseName]['order'] = \is_array($firstOrder) || $firstOrder instanceof \stdClass
+                ? \array_map(Util::listToObject(...), $order)
+                : Util::listToObject($order);
         }
 
         // "buckets_path" is either one path or a map keyed by script variable name.
-        if (isset($array[$baseName]['buckets_path']) && \is_array($array[$baseName]['buckets_path'])) {
-            $array[$baseName]['buckets_path'] = $this->_keyedByName($array[$baseName]['buckets_path']);
+        if (isset($array[$baseName]['buckets_path'])) {
+            $array[$baseName]['buckets_path'] = Util::listToObject($array[$baseName]['buckets_path']);
         }
 
         if (\count($this->_aggs)) {
-            $array['aggs'] = $this->_keyedByName($this->_convertArrayable($this->_aggs));
+            $array['aggs'] = Util::listToObject($this->_convertArrayable($this->_aggs));
         }
 
         return $array;

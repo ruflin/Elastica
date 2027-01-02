@@ -58,6 +58,10 @@ class FieldNameZeroTest extends BaseTest
             (new FunctionScore())->addDecayFunction(FunctionScore::DECAY_GAUSS, '0', 1, 2),
             '{"function_score":{"functions":[{"gauss":{"0":{"origin":1,"scale":2}}}]}}',
         ];
+        yield 'function_score addFunction decay' => [
+            (new FunctionScore())->addFunction(FunctionScore::DECAY_GAUSS, ['0' => ['origin' => 1, 'scale' => 2]]),
+            '{"function_score":{"functions":[{"gauss":{"0":{"origin":1,"scale":2}}}]}}',
+        ];
         yield 'geo_bounding_box' => [
             new GeoBoundingBox('0', ['1,2', '3,4']),
             '{"geo_bounding_box":{"0":{"top_left":"1,2","bottom_right":"3,4"}}}',

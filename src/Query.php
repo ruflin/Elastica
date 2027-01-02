@@ -33,14 +33,14 @@ use Elastica\Suggest\AbstractSuggest;
  * @phpstan-type TDocValueFields = array<mixed>
  * @phpstan-type TRescoreArgs = QueryRescore|list<QueryRescore>
  * @phpstan-type TSourceArgs = non-empty-string|list<non-empty-string>|array{includes?: list<non-empty-string>, excludes?: list<non-empty-string>}|false
- * @phpstan-type TSortArrayArg = array<string, string>|array<string, array{
+ * @phpstan-type TSortArrayArg = array<array-key, string>|array<array-key, array{
  *     order?: non-empty-string,
  *     mode?: non-empty-string,
  *     numeric_type?: non-empty-string,
  *     nested?: array{path: non-empty-string, filter?: array<mixed>, max_children?: int, nested?: array<mixed>},
  *     missing?: non-empty-string,
  *     unmapped_type?: non-empty-string,
- * }>|array{_geo_distance: array<string, mixed>}
+ * }>|array{_geo_distance: array<array-key, mixed>}
  * @phpstan-type TSortArg = non-empty-string|TSortArrayArg
  * @phpstan-type TSortArgs = list<TSortArg>|TSortArrayArg
  * @phpstan-type TRawQuery = array{
@@ -370,16 +370,14 @@ class Query extends Param
         $array = $this->_convertArrayable($this->_params);
 
         if (isset($array['aggs'])) {
-            $array['aggs'] = $this->_keyedByName($array['aggs']);
+            $array['aggs'] = Util::listToObject($array['aggs']);
         }
 
         if (isset($array['suggest'])) {
-            $array['suggest'] = $array['suggest']['suggest'];
-        }
-
-        // no script fields, or ones named "0", "1", ..., would be sent as a JSON list
-        if (\is_array($array['script_fields'] ?? null) && \array_is_list($array['script_fields'])) {
-            $array['script_fields'] = (object) $array['script_fields'];
+            if (\is_array($array['suggest']) && \array_key_exists('suggest', $array['suggest'])) {
+                $array['suggest'] = $array['suggest']['suggest'];
+            }
+            $array['suggest'] = Util::listToObject($array['suggest']);
         }
 
         return $this->_keepSearchFieldMaps($array);
