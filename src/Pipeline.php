@@ -41,7 +41,7 @@ class Pipeline extends Param
      */
     public function create(): Response
     {
-        if (empty($this->id)) {
+        if (null === $this->id || '' === $this->id) {
             throw new InvalidException('You should set a valid pipeline id');
         }
 

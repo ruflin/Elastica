@@ -112,7 +112,7 @@ class Query extends Param
     public static function create($query): self
     {
         return match (true) {
-            empty($query) => new static(new MatchAll()),
+            empty($query) && '0' !== $query => new static(new MatchAll()),
             $query instanceof self => $query,
             $query instanceof AbstractSuggest => new static(new Suggest($query)),
             $query instanceof AbstractQuery, $query instanceof Suggest, $query instanceof Collapse, \is_array($query) => new static($query),
@@ -345,6 +345,10 @@ class Query extends Param
         }
 
         $array = $this->_convertArrayable($this->_params);
+
+        if (isset($array['aggs'])) {
+            $array['aggs'] = $this->_keyedByName($array['aggs']);
+        }
 
         if (isset($array['suggest'])) {
             $array['suggest'] = $array['suggest']['suggest'];

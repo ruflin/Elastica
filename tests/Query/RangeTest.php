@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Elastica\Test\Query;
 
 use Elastica\Document;
+use Elastica\JSON;
 use Elastica\Query\Range;
 use Elastica\Test\Base as BaseTest;
 use PHPUnit\Framework\Attributes\Group;
@@ -77,5 +78,33 @@ class RangeTest extends BaseTest
         ];
 
         $this->assertEquals($expectedArray, $range->toArray());
+    }
+
+    #[Group('unit')]
+    public function testConstructWithFieldNameZero(): void
+    {
+        $range = new Range('0', ['gte' => 1]);
+
+        $this->assertSame('{"range":{"0":{"gte":1}}}', JSON::stringify($range->toArray()));
+    }
+
+    #[Group('unit')]
+    public function testConstructWithoutFieldName(): void
+    {
+        $this->assertSame([], (new Range())->getParams());
+        $this->assertSame([], (new Range('', ['gte' => 1]))->getParams());
+    }
+
+    #[Group('functional')]
+    public function testQueryOnFieldNameZero(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocuments([
+            new Document('1', ['0' => 1, 'name' => 'first']),
+            new Document('2', ['0' => 5, 'name' => 'second']),
+        ]);
+        $index->refresh();
+
+        $this->assertSame(1, $index->search(new Range('0', ['gte' => 3]))->getTotalHits());
     }
 }

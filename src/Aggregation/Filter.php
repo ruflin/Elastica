@@ -47,7 +47,7 @@ class Filter extends AbstractAggregation
         ];
 
         if ($this->_aggs) {
-            $array['aggs'] = $this->_convertArrayable($this->_aggs);
+            $array['aggs'] = $this->_keyedByName($this->_convertArrayable($this->_aggs));
         }
 
         return $array;
