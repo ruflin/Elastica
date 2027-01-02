@@ -32,7 +32,7 @@ $version = $argv[1] ?? '';
 $root = $argv[2] ?? \dirname(__DIR__);
 $check = '--check' === $version;
 
-if (!$check && !\preg_match('/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/', $version)) {
+if (!$check && !\preg_match('/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/', $version)) {
     \fail('Usage: php .changelog/release.php X.Y.Z|--check');
 }
 
@@ -78,14 +78,10 @@ if ($errors) {
     \fail(...$errors);
 }
 
-if ($check) {
-    exit(0);
-}
-
 $changelogFile = $root.'/CHANGELOG.md';
-$changelog = (string) \file_get_contents($changelogFile);
+$changelog = \str_replace(["\r\n", "\r"], "\n", (string) \file_get_contents($changelogFile));
 
-if (\str_contains($changelog, "\n## [{$version}]")) {
+if (!$check && \str_contains($changelog, "\n## [{$version}]")) {
     \fail(\sprintf('CHANGELOG.md already has a section for %s', $version));
 }
 
@@ -110,9 +106,11 @@ foreach (\array_slice($blocks, 1) as $block) {
     if ('' !== \trim($entries)) {
         $trimmed = \trim($entries);
 
-        foreach (\preg_split('/\n(?=\* )/', $trimmed) ?: [] as $entry) {
-            if (!\preg_match('~\]\(https://github\.com/ruflin/Elastica/(pull|issues)/\d+\)~', $entry)) {
-                $errors[] = \sprintf('CHANGELOG.md (%s): entry does not link its pull request or issue', $heading);
+        if (!$check) {
+            foreach (\preg_split('/\n(?=\* )/', $trimmed) ?: [] as $entry) {
+                if (!\preg_match('~\]\(https://github\.com/ruflin/Elastica/(pull|issues)/\d+\)~', $entry)) {
+                    $errors[] = \sprintf('CHANGELOG.md (%s): entry does not link its pull request or issue', $heading);
+                }
             }
         }
 
@@ -122,6 +120,10 @@ foreach (\array_slice($blocks, 1) as $block) {
 
 if ($errors) {
     \fail(...$errors);
+}
+
+if ($check) {
+    exit(0);
 }
 
 $release = '';
