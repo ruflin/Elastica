@@ -418,9 +418,9 @@ class Client implements ClientInterface
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html
      *
-     * @param array        $ids     Document ids
-     * @param Index|string $index   Index name
-     * @param bool|string  $routing Optional routing key for all ids
+     * @param array           $ids     Document ids
+     * @param Index|string    $index   Index name
+     * @param bool|int|string $routing Optional routing key for all ids
      *
      * @throws InvalidException
      * @throws MissingParameterException if a required parameter is missing
@@ -443,7 +443,7 @@ class Client implements ClientInterface
             $action = new Action(Action::OP_TYPE_DELETE);
             $action->setId((string) $id);
 
-            if (!empty($routing)) {
+            if (!empty($routing) || '0' === $routing || 0 === $routing) {
                 $action->setRouting($routing);
             }
 
