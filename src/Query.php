@@ -114,7 +114,7 @@ class Query extends Param
     public static function create($query): self
     {
         return match (true) {
-            empty($query) => new static(new MatchAll()),
+            empty($query) && '0' !== $query => new static(new MatchAll()),
             $query instanceof self => $query,
             $query instanceof AbstractSuggest => new static(new Suggest($query)),
             $query instanceof AbstractQuery, $query instanceof Suggest, $query instanceof Collapse, \is_array($query) => new static($query),
@@ -296,7 +296,7 @@ class Query extends Param
     /**
      * Set script fields.
      *
-     * @param array<string, AbstractScript>|ScriptFields $scriptFields Script fields
+     * @param array<array-key, AbstractScript>|ScriptFields $scriptFields Script fields
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/search-request-body.html#request-body-search-script-fields
      */
@@ -348,8 +348,17 @@ class Query extends Param
 
         $array = $this->_convertArrayable($this->_params);
 
+        if (isset($array['aggs'])) {
+            $array['aggs'] = $this->_keyedByName($array['aggs']);
+        }
+
         if (isset($array['suggest'])) {
             $array['suggest'] = $array['suggest']['suggest'];
+        }
+
+        // script fields named "0", "1", ... would be sent as a JSON list
+        if (!empty($array['script_fields']) && \array_is_list($array['script_fields'])) {
+            $array['script_fields'] = (object) $array['script_fields'];
         }
 
         return $this->_keepSearchFieldMaps($array);

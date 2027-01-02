@@ -325,7 +325,7 @@ class Index implements SearchableInterface
      */
     public function deleteById(string $id, array $options = []): Response
     {
-        if (!\trim($id)) {
+        if ('' === \trim($id)) {
             throw new NotFoundException('Doc id "'.$id.'" not found and can not be deleted');
         }
 
@@ -755,7 +755,7 @@ class Index implements SearchableInterface
 
         $data = $responseData[$this->getName()];
         if (!empty($data['aliases'])) {
-            return \array_keys($data['aliases']);
+            return \array_map('strval', \array_keys($data['aliases']));
         }
 
         return [];

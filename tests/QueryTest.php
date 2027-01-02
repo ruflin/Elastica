@@ -60,6 +60,29 @@ class QueryTest extends BaseTest
     }
 
     #[Group('unit')]
+    public function testCreateWithStringZeroSearchesForZero(): void
+    {
+        $this->assertEquals(
+            ['query' => ['query_string' => ['query' => '0']]],
+            Query::create('0')->toArray()
+        );
+    }
+
+    #[Group('unit')]
+    #[DataProvider('emptyQueryProvider')]
+    public function testCreateWithEmptyValueMatchesAll(mixed $empty): void
+    {
+        $this->assertEquals(['query' => ['match_all' => new \stdClass()]], Query::create($empty)->toArray());
+    }
+
+    public static function emptyQueryProvider(): iterable
+    {
+        yield 'null' => [null];
+        yield 'empty string' => [''];
+        yield 'empty array' => [[]];
+    }
+
+    #[Group('unit')]
     public function testArrayQuery(): void
     {
         $query = [

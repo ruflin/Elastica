@@ -36,7 +36,7 @@ class Fuzzy extends AbstractQuery
      */
     public function setField(string $fieldName, string $value): self
     {
-        if (\count($this->getParams()) > 0 && \key($this->getParams()) !== $fieldName) {
+        if (\count($this->getParams()) > 0 && (string) \key($this->getParams()) !== $fieldName) {
             throw new InvalidException('Fuzzy query can only support a single field.');
         }
 
