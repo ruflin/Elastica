@@ -346,6 +346,10 @@ class Query extends Param
 
         $array = $this->_convertArrayable($this->_params);
 
+        if (isset($array['aggs'])) {
+            $array['aggs'] = $this->_keyedByName($array['aggs']);
+        }
+
         if (isset($array['suggest'])) {
             $array['suggest'] = $array['suggest']['suggest'];
         }
