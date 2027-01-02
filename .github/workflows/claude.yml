@@ -50,14 +50,8 @@ jobs:
           # Allow Claude to run Elastica development commands and add custom
           # instructions for the project
           claude_args: |
-            --allowedTools "Bash(make docker-run-phpunit),Bash(make run-phpcs),Bash(make fix-phpcs),Bash(make run-phpstan),Bash(make docker-run-phpcs),Bash(make docker-fix-phpcs),Bash(make docker-run-phpstan)"
-            --append-system-prompt "Follow PSR-2 coding standards and use strict type declarations
-            Use comprehensive PHPDoc annotations for all methods and properties
-            Reference Elasticsearch documentation for API methods where applicable
-            Ensure compatibility with supported PHP versions (8.1+)
-            All methods and properties must have type declarations
-            Follow existing code patterns and use existing libraries/utilities
-            Changelog entries required for all code changes (except tests)"
+            --allowedTools "Bash(make run-phpunit*),Bash(make docker-run-phpunit*),Bash(make run-phpcs),Bash(make fix-phpcs),Bash(make run-phpstan),Bash(make run-rector),Bash(make fix-rector),Bash(make docker-run-phpcs),Bash(make docker-fix-phpcs),Bash(make docker-run-phpstan),Bash(make docker-run-rector),Bash(make docker-fix-rector)"
+            --append-system-prompt "Follow the coding standards, PHP 8.1+ compatibility, testing, and .changelog/ fragment rules in AGENTS.md and CONTRIBUTING.md."
 
           # Optional: Custom environment variables for Claude
           # settings: |

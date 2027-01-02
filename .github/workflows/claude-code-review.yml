@@ -3,22 +3,18 @@ name: Claude Code Review
 on:
   # Disabled for now
   workflow_dispatch:
-  #pull_request:
-  #  types: [opened, synchronize]
-  #  # Only run on PHP file changes
-  #  paths:
-  #    - "src/**/*.php"
-  #    - "tests/**/*.php"
-  #    - "lib/**/*.php"
+  # pull_request:
+  #   types: [opened, synchronize]
+  #   paths:
+  #     - "src/**/*.php"
+  #     - "tests/**/*.php"
 
 jobs:
   claude-review:
-    # Optional: Filter by PR author
+    # Gate automated runs to trusted collaborators before enabling pull_request triggers:
     # if: |
-    #   github.event.pull_request.user.login == 'external-contributor' ||
-    #   github.event.pull_request.user.login == 'new-developer' ||
-    #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
-
+    #   github.event_name == 'workflow_dispatch' ||
+    #   contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -35,15 +31,11 @@ jobs:
 
       - name: Run Claude Code Review
         id: claude-review
-        uses: anthropics/claude-code-action@beta
+        uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
-          # Optional: Specify model (defaults to Claude Sonnet 4, uncomment for Claude Opus 4)
-          # model: "claude-opus-4-20250514"
-
-          # Direct prompt for automated review (no @claude mention needed)
-          direct_prompt: |
+          prompt: |
             Review this pull request against the "Reviewing a pull request"
             section of AGENTS.md. Report each checklist item as pass, fail or
             not applicable. Then report code-level issues: correctness,
@@ -51,29 +43,4 @@ jobs:
             Rector, PHPStan and PHPUnit.
 
             Be constructive and helpful in your feedback.
-
-          # Optional: Use sticky comments to make Claude reuse the same comment on subsequent pushes to the same PR
-          # use_sticky_comment: true
-
-          # Optional: Customize review based on file types
-          # direct_prompt: |
-          #   Review this PR focusing on:
-          #   - For TypeScript files: Type safety and proper interface usage
-          #   - For API endpoints: Security, input validation, and error handling
-          #   - For React components: Performance, accessibility, and best practices
-          #   - For tests: Coverage, edge cases, and test quality
-
-          # Optional: Different prompts for different authors
-          # direct_prompt: |
-          #   ${{ github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR' &&
-          #   'Welcome! Please review this PR from a first-time contributor. Be encouraging and provide detailed explanations for any suggestions.' ||
-          #   'Please provide a thorough code review focusing on our coding standards and best practices.' }}
-
-          # Optional: Add specific tools for running tests or linting
-          # allowed_tools: "Bash(npm run test),Bash(npm run lint),Bash(npm run typecheck)"
-
-          # Optional: Skip review for certain conditions
-          # if: |
-          #   !contains(github.event.pull_request.title, '[skip-review]') &&
-          #   !contains(github.event.pull_request.title, '[WIP]')
 
