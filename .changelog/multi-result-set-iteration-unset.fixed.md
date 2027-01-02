@@ -1,1 +1,1 @@
-* Fixed `Multi\ResultSet` skipping every second element when unsetting entries during `foreach` iteration, and avoided O(n²) key array allocations while iterating.
+* Fixed `Multi\ResultSet` skipping every second element when unsetting entries during `foreach` iteration, and avoided O(n²) key array allocations while iterating [#2443](https://github.com/ruflin/Elastica/pull/2443).
