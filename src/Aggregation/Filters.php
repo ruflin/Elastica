@@ -45,6 +45,17 @@ class Filters extends AbstractAggregation
         return $this->addParam('filters', $filter, $name);
     }
 
+    public function toArray(): array
+    {
+        $array = parent::toArray();
+
+        if (self::NAMED_TYPE === $this->_type && isset($array['filters']['filters'])) {
+            $array['filters']['filters'] = $this->_keyedByName($array['filters']['filters']);
+        }
+
+        return $array;
+    }
+
     /**
      * @return $this
      */

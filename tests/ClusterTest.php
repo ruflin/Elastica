@@ -76,6 +76,17 @@ class ClusterTest extends BaseTest
         $this->assertContains($index->getname(), $indexNames);
     }
 
+    public function testGetIndexNamesReturnsNumericNamesAsStrings(): void
+    {
+        $client = $this->_getClient();
+        $client->getIndex('0')->create([], ['recreate' => true]);
+
+        $indexNames = $client->getCluster()->getIndexNames();
+
+        $this->assertContains('0', $indexNames);
+        $this->assertContainsOnly('string', $indexNames);
+    }
+
     public function testGetHealth(): void
     {
         $client = $this->_getClient();

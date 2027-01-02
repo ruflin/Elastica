@@ -42,16 +42,14 @@ class UpdateDocument extends IndexDocument
         // FIXME: can we throw away toArray cast?
         $source = $script->toArray();
 
-        if ($script->hasUpsert()) {
-            $upsert = $script->getUpsert()->getData();
+        $upsert = $script->hasUpsert() ? $script->getUpsert()->getData() : [];
 
-            if (!empty($upsert)) {
-                $source['upsert'] = $upsert;
-
-                if ($script->getScriptedUpsert()) {
-                    $source['scripted_upsert'] = true;
-                }
-            }
+        if ($script->getScriptedUpsert()) {
+            // Without an upsert Elasticsearch does not run the script on a missing document, and it has to be an object
+            $source['scripted_upsert'] = true;
+            $source['upsert'] = $upsert ?: new \stdClass();
+        } elseif (!empty($upsert)) {
+            $source['upsert'] = $upsert;
         }
 
         $this->setSource($source);

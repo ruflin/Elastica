@@ -756,7 +756,7 @@ class Index implements SearchableInterface
 
         $data = $responseData[$this->getName()];
         if (!empty($data['aliases'])) {
-            return \array_keys($data['aliases']);
+            return \array_map('strval', \array_keys($data['aliases']));
         }
 
         return [];
