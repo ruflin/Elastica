@@ -37,12 +37,23 @@ class MoreLikeThis extends AbstractQuery
      */
     public function setLike($like): self
     {
-        // The only valid non-list array is a single raw document, which needs an ID or a source.
-        if (\is_array($like) && !\array_is_list($like) && !isset($like['_id']) && !isset($like['doc']) && !isset($like['_source'])) {
-            throw new InvalidException('Like must be a list or a single document. Use array_values() to reindex the list.');
-        }
+        $this->assertListOrSingleDocument($like, 'Like');
 
         return $this->setParam('like', $like);
+    }
+
+    /**
+     * Set the "unlike" value, whose terms are excluded from the query.
+     *
+     * @param array|Document|string $unlike A document, text, or a list mixing documents, text and raw document definitions
+     *
+     * @return $this
+     */
+    public function setUnlike($unlike): self
+    {
+        $this->assertListOrSingleDocument($unlike, 'Unlike');
+
+        return $this->setParam('unlike', $unlike);
     }
 
     /**
@@ -184,6 +195,17 @@ class MoreLikeThis extends AbstractQuery
         }
 
         return $array;
+    }
+
+    /**
+     * @param array|Document|string $value
+     */
+    private function assertListOrSingleDocument($value, string $name): void
+    {
+        // The only valid non-list array is a single raw document, which needs an ID or a source.
+        if (\is_array($value) && !\array_is_list($value) && !isset($value['_id']) && !isset($value['doc']) && !isset($value['_source'])) {
+            throw new InvalidException($name.' must be a list or a single document. Use array_values() to reindex the list.');
+        }
     }
 
     private function normalizeLikeDocument(array $document): array

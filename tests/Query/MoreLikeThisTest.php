@@ -179,10 +179,10 @@ class MoreLikeThisTest extends BaseTest
         $mltQuery->setLike($doc);
 
         // Exclude the terms of documents passed as "unlike"
-        $mltQuery->setParam('unlike', $index->getDocument(4));
+        $mltQuery->setUnlike($index->getDocument(4));
         $this->assertEquals(2, $index->count($mltQuery));
 
-        $mltQuery->setParam('unlike', [new Document('', ['name' => 'batman'], 'elastica_test')]);
+        $mltQuery->setUnlike([new Document('', ['name' => 'batman'], 'elastica_test')]);
         $this->assertEquals(2, $index->count($mltQuery));
 
         $mltQuery = new MoreLikeThis();
@@ -332,6 +332,60 @@ class MoreLikeThisTest extends BaseTest
         yield 'raw document with an ID' => [['_index' => 'index', '_id' => '1'], ['_index' => 'index', '_id' => '1']];
         yield 'raw document with a doc' => [['_index' => 'index', 'doc' => ['foo' => 'bar']], ['_index' => 'index', 'doc' => ['foo' => 'bar']]];
         yield 'raw document with a source' => [['_index' => 'index', '_source' => ['foo' => 'bar']], ['_index' => 'index', 'doc' => ['foo' => 'bar']]];
+    }
+
+    #[Group('unit')]
+    public function testSetUnlike(): void
+    {
+        $query = new MoreLikeThis();
+        $this->assertSame($query, $query->setUnlike('hello world'));
+
+        $this->assertSame(['more_like_this' => ['unlike' => 'hello world']], $query->toArray());
+    }
+
+    #[Group('unit')]
+    public function testSetUnlikeAcceptsDocument(): void
+    {
+        $document = new Document('1', [], 'index');
+        $query = new MoreLikeThis();
+        $query->setUnlike($document);
+
+        $this->assertSame($document, $query->getParam('unlike'));
+        $this->assertSame(['more_like_this' => ['unlike' => ['_id' => '1', '_index' => 'index']]], $query->toArray());
+    }
+
+    /**
+     * @param array<int|string, mixed> $unlike
+     */
+    #[Group('unit')]
+    #[DataProvider('invalidLikeProvider')]
+    public function testSetUnlikeRejectsNonListArrays(array $unlike): void
+    {
+        $query = new MoreLikeThis();
+        $query->setUnlike('existing');
+
+        try {
+            $query->setUnlike($unlike);
+            $this->fail('Expected an InvalidException.');
+        } catch (InvalidException $e) {
+            $this->assertSame('Unlike must be a list or a single document. Use array_values() to reindex the list.', $e->getMessage());
+        }
+
+        $this->assertSame('existing', $query->getParam('unlike'));
+    }
+
+    /**
+     * @param array<int|string, mixed> $unlike
+     * @param array<int|string, mixed> $expected
+     */
+    #[Group('unit')]
+    #[DataProvider('validLikeProvider')]
+    public function testSetUnlikeAcceptsListsAndRawDocuments(array $unlike, array $expected): void
+    {
+        $query = new MoreLikeThis();
+        $query->setUnlike($unlike);
+
+        $this->assertSame(['more_like_this' => ['unlike' => $expected]], $query->toArray());
     }
 
     #[Group('unit')]
