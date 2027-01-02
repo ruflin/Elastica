@@ -113,10 +113,14 @@ trait FieldMapTrait
 
     private function _isHighlightFieldList(array $fields): bool
     {
+        if ([] === $fields || !\array_is_list($fields)) {
+            return false;
+        }
+
         foreach ($fields as $field) {
             // Field names only, or an entry of the list form: one field name with its options.
             if (!\is_array($field) && !\is_object($field)) {
-                return true;
+                continue;
             }
 
             $entry = (array) $field;
@@ -125,11 +129,13 @@ trait FieldMapTrait
             if (1 === \count($entry)
                 && (\is_object($options) || (\is_array($options) && ([] === $options || !\array_is_list($options))))
             ) {
-                return true;
+                continue;
             }
+
+            return false;
         }
 
-        return false;
+        return true;
     }
 
     /**
