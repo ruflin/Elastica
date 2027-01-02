@@ -1,1 +1,1 @@
-* Fixed `Query::addHighlight()` and highlight serialization misclassifying field maps with options like `highlight_query` or empty arrays as field lists.
+* Fixed `Query::addHighlight()` and highlight serialization misclassifying field maps with options like `highlight_query` or empty arrays as field lists [#2431](https://github.com/ruflin/Elastica/pull/2431).
