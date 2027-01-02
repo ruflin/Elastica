@@ -26,6 +26,33 @@ abstract class AbstractScript extends AbstractUpdateAction
     public const LANG_PAINLESS = 'painless';
 
     /**
+     * Action settings which are also read from the script params if their setter was not called, and their setters.
+     *
+     * Not listed are `version`, `version_type` and `parent`, which Elasticsearch rejects for every update, and
+     * `op_type`, as scripts only support updates.
+     */
+    private const DEPRECATED_PARAM_OPTIONS = [
+        '_id' => 'setId',
+        '_index' => 'setIndex',
+        'routing' => 'setRouting',
+        'retry_on_conflict' => 'setRetryOnConflict',
+        'if_seq_no' => 'setSequenceNumber',
+        'if_primary_term' => 'setPrimaryTerm',
+        'refresh' => 'setRefresh',
+        'timeout' => 'setTimeout',
+        'fields' => 'setFields',
+        'consistency' => 'setConsistency',
+        'replication' => 'setReplication',
+    ];
+
+    /**
+     * Settings of the update action set with their setters, like `setId()` and `setRouting()`.
+     *
+     * @var array<string, mixed>
+     */
+    private array $_actionOptions = [];
+
+    /**
      * @var string|null
      */
     private $_lang;
@@ -94,12 +121,59 @@ abstract class AbstractScript extends AbstractUpdateAction
         return $this->_lang;
     }
 
+    /**
+     * Returns the script params.
+     *
+     * For backward compatibility they also contain the action settings, like `_id` and `routing`, unless a script param
+     * has the same name. This will be removed in Elastica 10: use `ctx._id` and `ctx._routing` in update scripts.
+     *
+     * @return array<string, mixed>
+     */
+    public function getParams()
+    {
+        return $this->_params + $this->_actionOptions;
+    }
+
+    public function getParam($key)
+    {
+        if (!$this->hasParam($key)) {
+            throw new InvalidException('Param '.$key.' does not exist');
+        }
+
+        return $this->getParams()[$key];
+    }
+
+    public function hasParam($key)
+    {
+        return isset($this->getParams()[$key]);
+    }
+
+    #[\ReturnTypeWillChange]
+    public function count()
+    {
+        return \count($this->getParams());
+    }
+
+    /**
+     * Returns the given action settings which were set with their setters, without falling back to the script params.
+     *
+     * @internal
+     *
+     * @param string[] $keys
+     *
+     * @return array<string, mixed>
+     */
+    public function getExplicitOptions(array $keys): array
+    {
+        return self::_filterOptions(\array_intersect_key($this->_actionOptions, \array_flip($keys)));
+    }
+
     public function toArray(): array
     {
         $array = $this->getScriptTypeArray();
 
-        if ($this->_params) {
-            $array['params'] = Util::listToObject($this->_convertArrayable($this->_params));
+        if ($params = $this->getParams()) {
+            $array['params'] = Util::listToObject($this->_convertArrayable($params));
         }
 
         if (null !== $this->_lang) {
@@ -107,6 +181,65 @@ abstract class AbstractScript extends AbstractUpdateAction
         }
 
         return ['script' => $array];
+    }
+
+    protected function _setActionOption(string $key, mixed $value): self
+    {
+        $this->_actionOptions[$key] = $value;
+
+        return $this;
+    }
+
+    protected function _getActionOption(string $key): mixed
+    {
+        if (!$this->_hasActionOption($key)) {
+            throw new InvalidException('Param '.$key.' does not exist');
+        }
+
+        if (\array_key_exists($key, $this->_actionOptions)) {
+            return $this->_actionOptions[$key];
+        }
+
+        \trigger_error(\sprintf(
+            'Using the script param "%1$s" as setting of the update is deprecated and will be removed in Elastica 10. Call %2$s() instead%3$s.',
+            $key,
+            self::DEPRECATED_PARAM_OPTIONS[$key],
+            'routing' === $key ? ', or setRouting(null) if the param is only meant for the script' : ''
+        ), \E_USER_DEPRECATED);
+
+        return $this->_params[$key];
+    }
+
+    protected function _hasActionOption(string $key): bool
+    {
+        // A setter called with null wins over a script param of the same name
+        if (\array_key_exists($key, $this->_actionOptions)) {
+            return null !== $this->_actionOptions[$key];
+        }
+
+        return isset(self::DEPRECATED_PARAM_OPTIONS[$key], $this->_params[$key]);
+    }
+
+    protected function _removeActionOption(string $key): void
+    {
+        unset($this->_actionOptions[$key]);
+
+        if (isset(self::DEPRECATED_PARAM_OPTIONS[$key])) {
+            unset($this->_params[$key]);
+        }
+    }
+
+    protected function _getActionOptions(array $keys): array
+    {
+        $options = [];
+
+        foreach (\array_keys(\array_intersect_key($this->getParams(), \array_flip($keys))) as $key) {
+            if ($this->_hasActionOption($key)) {
+                $options[$key] = $this->_getActionOption($key);
+            }
+        }
+
+        return $options;
     }
 
     /**

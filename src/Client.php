@@ -313,6 +313,7 @@ class Client implements ClientInterface
 
         if ($data instanceof AbstractScript) {
             $requestData = $data->toArray();
+            $options += $data->getExplicitOptions(['refresh', 'routing', 'timeout']);
         } elseif ($data instanceof Document) {
             // An empty array would be encoded as a JSON list, `doc` and `upsert` have to be objects
             $requestData = ['doc' => [] === $data->getData() ? new \stdClass() : Util::listToObject($data->getData())];
@@ -356,7 +357,7 @@ class Client implements ClientInterface
             $options += $this->_getUpdateConcurrencyControlOptions($data, $requestData, $options);
         }
 
-        // Scripts have no other options sent here, but their own value has to win over the config default
+        // An explicit 0 has to win over the config default too
         if ($data instanceof AbstractScript && $data->hasRetryOnConflict()) {
             $options += ['retry_on_conflict' => $data->getRetryOnConflict()];
         }
