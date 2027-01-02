@@ -354,8 +354,8 @@ class Query extends Param
             $array['suggest'] = $array['suggest']['suggest'];
         }
 
-        // script fields named "0", "1", ... would be sent as a JSON list
-        if (!empty($array['script_fields']) && \array_is_list($array['script_fields'])) {
+        // no script fields, or ones named "0", "1", ..., would be sent as a JSON list
+        if (\is_array($array['script_fields'] ?? null) && \array_is_list($array['script_fields'])) {
             $array['script_fields'] = (object) $array['script_fields'];
         }
 

@@ -20,8 +20,8 @@ class InnerHits extends AbstractQuery
     {
         $array = parent::toArray();
 
-        // script fields named "0", "1", ... would be sent as a JSON list
-        if (!empty($array['inner_hits']['script_fields']) && \array_is_list($array['inner_hits']['script_fields'])) {
+        // no script fields, or ones named "0", "1", ..., would be sent as a JSON list
+        if (\is_array($array['inner_hits']['script_fields'] ?? null) && \array_is_list($array['inner_hits']['script_fields'])) {
             $array['inner_hits']['script_fields'] = (object) $array['inner_hits']['script_fields'];
         }
 
