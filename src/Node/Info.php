@@ -95,23 +95,30 @@ class Info
     /**
      * Return the HTTP port of the node.
      *
-     * @return string Returns Node port
+     * @return string Returns Node port, or empty string if unavailable
      */
     public function getPort(): string
     {
         $address = $this->getPublishAddress();
+        $colon = \strrpos($address, ':');
 
-        return \substr($address, \strrpos($address, ':') + 1);
+        return false === $colon ? '' : \substr($address, $colon + 1);
     }
 
     /**
      * Return the HTTP IP of the node.
      *
-     * @return string Returns Node ip address, IPv6 addresses without brackets
+     * @return string Returns Node ip address (IPv6 addresses without brackets), or empty string if unavailable
      */
     public function getIp(): string
     {
         $address = $this->getPublishAddress();
+        $colon = \strrpos($address, ':');
+        if (false === $colon) {
+            return '';
+        }
+
+        $address = \substr($address, 0, $colon);
 
         // The host name is only part of the address if it differs from the IP: es01/192.168.1.115:9200
         $slash = \strrpos($address, '/');
@@ -119,7 +126,7 @@ class Info
             $address = \substr($address, $slash + 1);
         }
 
-        return \trim(\substr($address, 0, \strrpos($address, ':')), '[]');
+        return \trim($address, '[]');
     }
 
     /**
@@ -227,7 +234,7 @@ class Info
         $data = $this->getResponse()->getData();
 
         $this->_data = \reset($data['nodes']);
-        $this->_id = \key($data['nodes']);
+        $this->_id = (string) \key($data['nodes']);
         $this->getNode()->setId($this->getId());
 
         return $this->_response;
@@ -238,11 +245,14 @@ class Info
      */
     private function getPublishAddress(): string
     {
-        if (null === $this->get('http', 'publish_address')) {
-            // HTTP data was not retrieved when refresh() was called last. Get it now.
+        $address = $this->get('http', 'publish_address');
+
+        // Empty $_params already fetched all metrics (including http). Only refresh when a subset was loaded without http.
+        if (null === $address && [] !== $this->_params && !\in_array('http', $this->_params, true)) {
             $this->refresh([...$this->_params, 'http']);
+            $address = $this->get('http', 'publish_address');
         }
 
-        return $this->get('http', 'publish_address');
+        return \is_string($address) ? $address : '';
     }
 }

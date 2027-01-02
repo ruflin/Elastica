@@ -1,0 +1,1 @@
+* Fixed `Node\Info::getIp()` and `getPort()` throwing a `TypeError` or wiping loaded metrics when `http.publish_address` is absent or lacks a port, and kept numeric node IDs as strings in `Cluster::getNodes()` and `Node\Info::refresh()` [#2445](https://github.com/ruflin/Elastica/pull/2445).
