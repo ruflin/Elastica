@@ -205,9 +205,9 @@ class Util
      * Converts it to the lucene format, including the appropriate TimeZone. If `$includeTimezone` is false, the date
      * is converted to UTC instead: 1995-12-31T21:59:59Z.
      *
-     * @return string
+     * @return string Converted date string
      */
-    public static function convertDateTimeObject(\DateTime $dateTime, bool $includeTimezone = true)
+    public static function convertDateTimeObject(\DateTimeInterface $dateTime, bool $includeTimezone = true): string
     {
         if (!$includeTimezone) {
             return \gmdate('Y-m-d\TH:i:s\Z', $dateTime->getTimestamp());
