@@ -167,4 +167,16 @@ class HealthTest extends BaseTest
         $this->assertArrayHasKey('index_two', $indices);
         $this->assertContainsOnlyInstancesOf(Index::class, $indices);
     }
+
+    #[Group('functional')]
+    public function testGetIndicesWithNumericIndexName(): void
+    {
+        $client = $this->_getClient();
+        $client->getIndex('0')->create([], ['recreate' => true]);
+
+        $indices = $client->getCluster()->getHealth()->getIndices();
+
+        $this->assertArrayHasKey('0', $indices);
+        $this->assertSame('0', $indices['0']->getName());
+    }
 }

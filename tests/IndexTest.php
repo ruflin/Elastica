@@ -1268,4 +1268,14 @@ class IndexTest extends BaseTest
 
         return $document;
     }
+
+    #[Group('functional')]
+    public function testNumericAliasName(): void
+    {
+        $index = $this->_createIndex();
+        $index->addAlias('0');
+
+        $this->assertSame(['0'], $index->getAliases());
+        $this->assertTrue($index->hasAlias('0'));
+    }
 }
