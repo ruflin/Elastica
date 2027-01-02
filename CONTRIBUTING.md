@@ -42,9 +42,7 @@ combine for you.
 * `make docker-stop` — stop the stack.
 
 The Elasticsearch image is selected with the `ES_VERSION=` make
-variable, e.g. `make docker-start ES_VERSION=9.1.0`. Use the **same**
-`ES_VERSION` when stopping (`make docker-stop ES_VERSION=9.1.0`) so
-Compose finds the matching project name.
+variable, e.g. `make docker-start ES_VERSION=9.5.5` (defaults to `9.5.5`).
 
 ### Local Docker configuration
 
@@ -146,12 +144,12 @@ If you encounter Elasticsearch version compatibility errors during testing:
 
 2. **Set Correct ES Version**: Use the `ES_VERSION` parameter when starting Docker:
    ```bash
-   make docker-start ES_VERSION=9.1.0
+   make docker-start ES_VERSION=9.5.5
    ```
 
 3. **Version Mismatch Errors**: If you see errors like "Accept version must be either version 8 or 7, but found 9":
    - Stop containers: `make docker-stop`
-   - Start with correct version: `make docker-start ES_VERSION=9.1.0`
+   - Start with correct version: `make docker-start ES_VERSION=9.5.5`
    - For 9.x branch development, ES 9.x is required
 
 ### GPG/Network Issues
@@ -180,7 +178,9 @@ If you encounter GPG keyserver or network connectivity issues:
 * Properties, parameters and return types must be type-declared. Use
   PHPDoc only when it adds information beyond the declared types
   (generics, array shapes, etc.).
-* Classes that are not designed to be extended should be marked `final`.
+* Preserve backward compatibility: no class in `src/` is currently `final`,
+  so do not mark existing classes `final` or narrow visibility without
+  documenting it as a BC break.
 * Static analysis (`make docker-run-phpstan`) and coding-style checks
   (`make docker-run-phpcs`) must pass.
 
@@ -193,8 +193,8 @@ If you encounter GPG keyserver or network connectivity issues:
   `chore:`, `refactor:`, `docs:`) are preferred but not required.
 * **Tests**: every change must be covered by tests. Use
   `#[PHPUnit\Framework\Attributes\Group('unit')]`,
-  `#[Group('functional')]`, or `#[Group('benchmark')]` attributes (the
-  bootstrap enforces exactly one group per test). Functional tests
+  `#[Group('functional')]`, or `#[Group('benchmark')]` attributes (`Base::setUp()`
+  requires at least one group per test; declare exactly one). Functional tests
   require a running Elasticsearch container.
 * **Bug fixes**: every bug fix needs a regression test. Run the new test
   against the code without your fix and make sure it fails because of the
@@ -218,7 +218,7 @@ classes in the same namespace as a template.
 
 * **`Util`** holds static helpers that don't depend on the rest of the
   library (date conversion, escaping, etc.).
-* **`Exception`** holds the exception hierarchy. Concrete leaves are
-  `final`; intermediate classes used as catch-targets remain open.
+* **`Exception`** holds the exception hierarchy, implementing
+  `Elastica\Exception\ExceptionInterface`.
 * **`Query`, `Aggregation`, `Suggest`** mirror Elasticsearch's request
   taxonomy, with shared base classes such as `AbstractQuery`.
