@@ -31,7 +31,7 @@ Guidance for AI agents working in this repository.
 
 - `make docker-start` / `make docker-stop` / `make docker-shell`
   - Add `DOCKER_OPTIONS="--detach"` to run in the background.
-  - Pin the ES version with `ES_VERSION=9.5.5`; pass the same value to `make docker-stop`.
+  - Pin the ES version with `ES_VERSION=9.5.5`.
 - `make docker-run-phpunit` — run all tests
 - `make docker-run-phpunit PHPUNIT_OPTIONS="--group=unit"` — unit tests (no ES needed)
 - `make docker-run-phpunit PHPUNIT_OPTIONS="--group=functional"` — functional tests (ES must be running)
@@ -39,6 +39,7 @@ Guidance for AI agents working in this repository.
 - `make docker-run-phpcs` / `make docker-fix-phpcs` — coding standards
 - `make docker-run-phpstan` — static analysis
 - `make docker-run-rector` / `make docker-fix-rector` — Rector
+- `make changelog VERSION=X.Y.Z` / `make docker-changelog VERSION=X.Y.Z` — assemble changelog fragments for a release
 - `make composer-install` / `make composer-update`
 
 Gotchas:
@@ -58,6 +59,7 @@ CI runs these gates. Run the ones your change can affect before you report it do
 - Rector (dry run): `make docker-run-rector`
 - PHPUnit: `make docker-run-phpunit` with ES running, or `--group=unit` if it is not
 - `composer.json` normalisation: CI runs `composer-normalize` (no `make` target)
+- EditorConfig: CI runs `editorconfig-checker` (no `make` target)
 
 ## Project overview
 
@@ -76,7 +78,7 @@ Sources live under `src/` (PSR-4 `Elastica\\`); tests under `tests/`
 - All methods, properties, and parameters typed; PHPDoc where it adds info.
 - Coding style: PHP-CS-Fixer with `@PSR2`, `@Symfony`, `@PhpCsFixer`,
   `@PHP80Migration(:risky)`, `@PHPUnit100Migration:risky` rule sets.
-- Static analysis: PHPStan level 5 must pass over `src/` and `tests/`. Fix new
+- Static analysis: PHPStan level 5 must pass over `src/`, `tests/`, and `.changelog/release.php`. Fix new
   errors rather than adding them to `phpstan-baseline.neon`.
 - Rector dry run must pass (`rector.php`).
 - Testing: PHPUnit 10.5.
@@ -194,7 +196,7 @@ applicable (the human-facing rules are in `CONTRIBUTING.md`):
 - `composer.json` — dependencies and autoloading (PSR-4; keep normalised)
 - `phpstan.neon` / `phpstan-baseline.neon` — static analysis config and known-issue baseline
 - `.php-cs-fixer.dist.php` — coding-style rules
-- `rector.php` — Rector rules for `src/` and `tests/`
+- `rector.php` — Rector rules for `src/`, `tests/`, and `.changelog/release.php`
 - `phpunit.xml.dist` — PHPUnit config (strict warnings, deprecations and risky tests)
 - `docker/compose.*.yaml` — development environment
 - `.github/workflows/continuous-integration.yaml` — the CI gates (source of truth for what must pass)
