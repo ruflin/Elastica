@@ -55,6 +55,41 @@ class MoreLikeThisTest extends BaseTest
         ], $query->toArray());
     }
 
+    #[Group('unit')]
+    public function testUnlikeDocument(): void
+    {
+        $stored = new Document('1', ['title' => 'Stored source'], 'articles');
+        $query = new MoreLikeThis();
+        $query->setParam('unlike', $stored);
+
+        $expected = ['more_like_this' => ['unlike' => ['_id' => '1', '_index' => 'articles']]];
+        $this->assertEquals($expected, $query->toArray());
+        $this->assertSame($stored, $query->getParam('unlike'));
+        $this->assertSame(['title' => 'Stored source'], $stored->getData());
+    }
+
+    #[Group('unit')]
+    public function testUnlikeDocumentList(): void
+    {
+        $raw = ['_id' => '2', '_index' => 'articles', 'routing' => 'tenant-42', 'fields' => ['title']];
+        $query = new MoreLikeThis();
+        $query->setParam('unlike', [
+            'some text',
+            new Document('1', [], 'articles'),
+            new Document('', ['title' => 'An artificial document']),
+            $raw,
+        ]);
+
+        $this->assertSame([
+            'more_like_this' => ['unlike' => [
+                'some text',
+                ['_id' => '1', '_index' => 'articles'],
+                ['doc' => ['title' => 'An artificial document']],
+                $raw,
+            ]],
+        ], $query->toArray());
+    }
+
     #[Group('functional')]
     public function testSearch(): void
     {
@@ -137,6 +172,18 @@ class MoreLikeThisTest extends BaseTest
         $mltQuery->setLike($doc);
 
         $this->assertEquals(4, $index->count($mltQuery));
+
+        $mltQuery = new MoreLikeThis();
+        $mltQuery->setMinTermFrequency(1);
+        $mltQuery->setMinDocFrequency(1);
+        $mltQuery->setLike($doc);
+
+        // Exclude the terms of documents passed as "unlike"
+        $mltQuery->setParam('unlike', $index->getDocument(4));
+        $this->assertEquals(2, $index->count($mltQuery));
+
+        $mltQuery->setParam('unlike', [new Document('', ['name' => 'batman'], 'elastica_test')]);
+        $this->assertEquals(2, $index->count($mltQuery));
 
         $mltQuery = new MoreLikeThis();
         $mltQuery->setMinTermFrequency(1);
