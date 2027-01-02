@@ -78,23 +78,58 @@ trait FieldMapTrait
      */
     private function _keepHighlightFields(array $fields)
     {
-        foreach ($fields as $field) {
-            // Field names only, or an entry of the list form: one field name with its options.
-            $isListEntry = !\is_array($field) && !\is_object($field);
-
-            if (!$isListEntry) {
-                $entry = (array) $field;
-                $options = \reset($entry);
-                $isListEntry = 1 === \count($entry)
-                    && (\is_object($options) || (\is_array($options) && ([] === $options || !\array_is_list($options))));
-            }
-
-            if ($isListEntry) {
-                return \array_map(fn ($field) => \is_array($field) ? $this->_toJsonObject($field) : $field, $fields);
-            }
+        if ($this->_isHighlightFieldList($fields)) {
+            return \array_map(fn ($field) => \is_array($field) ? $this->_toJsonObject($field) : $field, $fields);
         }
 
         return $this->_toJsonObject($fields);
+    }
+
+    private function _mergeHighlightFields(array $current, array $added): array
+    {
+        $currentIsList = $this->_isHighlightFieldList($current);
+        $addedIsList = $this->_isHighlightFieldList($added);
+
+        // array_replace keeps the key of a field named "0", which array_merge would renumber
+        if (!$currentIsList && !$addedIsList) {
+            return \array_replace($current, $added);
+        }
+
+        return \array_merge(
+            $currentIsList ? $current : $this->_toHighlightFieldList($current),
+            $addedIsList ? $added : $this->_toHighlightFieldList($added)
+        );
+    }
+
+    private function _toHighlightFieldList(array $fields): array
+    {
+        $list = [];
+        foreach ($fields as $name => $options) {
+            $list[] = [$name => $options];
+        }
+
+        return $list;
+    }
+
+    private function _isHighlightFieldList(array $fields): bool
+    {
+        foreach ($fields as $field) {
+            // Field names only, or an entry of the list form: one field name with its options.
+            if (!\is_array($field) && !\is_object($field)) {
+                return true;
+            }
+
+            $entry = (array) $field;
+            $options = \reset($entry);
+
+            if (1 === \count($entry)
+                && (\is_object($options) || (\is_array($options) && ([] === $options || !\array_is_list($options))))
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

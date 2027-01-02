@@ -216,15 +216,36 @@ class Query extends Param
     }
 
     /**
-     * Adds a highlight argument.
+     * Adds highlight arguments to the ones already set.
      *
-     * @param mixed $highlight Add highlight argument
+     * Fields are combined, any other argument replaces an earlier one of the same name.
+     *
+     * @param mixed $highlight Highlight arguments in the same format as for setHighlight()
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/search-request-highlighting.html
      */
     public function addHighlight($highlight): self
     {
-        return $this->addParam('highlight', $highlight);
+        if ($highlight instanceof \stdClass) {
+            $highlight = (array) $highlight;
+        }
+
+        // Anything else cannot be merged and is appended as before.
+        if (!\is_array($highlight)) {
+            return $this->addParam('highlight', $highlight);
+        }
+
+        if ([] === $highlight) {
+            return $this;
+        }
+
+        $current = (array) ($this->_params['highlight'] ?? []);
+
+        if (isset($current['fields'], $highlight['fields'])) {
+            $highlight['fields'] = $this->_mergeHighlightFields((array) $current['fields'], (array) $highlight['fields']);
+        }
+
+        return $this->setParam('highlight', \array_replace($current, $highlight));
     }
 
     /**
