@@ -13,7 +13,7 @@ namespace Elastica;
 trait FieldMapTrait
 {
     /**
-     * Handles the field maps of a search request body: sort, highlight fields and runtime mappings.
+     * Handles the field maps of a search request body: sort, highlight fields, runtime mappings and script fields.
      */
     private function _keepSearchFieldMaps(array $body): array
     {
@@ -21,11 +21,9 @@ trait FieldMapTrait
             foreach ($body['sort'] as $key => $sort) {
                 // An array inside the sort list is always keyed by field name.
                 if (\is_array($sort)) {
-                    $body['sort'][$key] = $this->_toJsonObject($this->_keepGeoDistanceSort($sort));
+                    $body['sort'][$key] = Util::listToObject($this->_keepGeoDistanceSort($sort));
                 }
             }
-
-            $body['sort'] = $this->_keepGeoDistanceSort($body['sort']);
         }
 
         if (\is_array($body['highlight'] ?? null) && \is_array($body['highlight']['fields'] ?? null)) {
@@ -34,6 +32,11 @@ trait FieldMapTrait
 
         if (\is_array($body['runtime_mappings'] ?? null)) {
             $body['runtime_mappings'] = $this->_keepFieldDefinitions($body['runtime_mappings']);
+        }
+
+        // No script fields, or ones named "0", "1", ..., would be sent as a JSON list.
+        if (\is_array($body['script_fields'] ?? null) && \array_is_list($body['script_fields'])) {
+            $body['script_fields'] = (object) $body['script_fields'];
         }
 
         return $body;
@@ -59,13 +62,13 @@ trait FieldMapTrait
             }
         }
 
-        return $this->_toJsonObject($fields);
+        return Util::listToObject($fields);
     }
 
     private function _keepGeoDistanceSort(array $sort): array
     {
         if (\is_array($sort['_geo_distance'] ?? null)) {
-            $sort['_geo_distance'] = $this->_toJsonObject($sort['_geo_distance']);
+            $sort['_geo_distance'] = Util::listToObject($sort['_geo_distance']);
         }
 
         return $sort;
@@ -79,10 +82,10 @@ trait FieldMapTrait
     private function _keepHighlightFields(array $fields)
     {
         if ($this->_isHighlightFieldList($fields)) {
-            return \array_map(fn ($field) => \is_array($field) ? $this->_toJsonObject($field) : $field, $fields);
+            return \array_map(Util::listToObject(...), $fields);
         }
 
-        return $this->_toJsonObject($fields);
+        return Util::listToObject($fields);
     }
 
     private function _mergeHighlightFields(array $current, array $added): array
@@ -130,13 +133,5 @@ trait FieldMapTrait
         }
 
         return false;
-    }
-
-    /**
-     * @return array|\stdClass
-     */
-    private function _toJsonObject(array $map)
-    {
-        return [] !== $map && \array_is_list($map) ? (object) $map : $map;
     }
 }

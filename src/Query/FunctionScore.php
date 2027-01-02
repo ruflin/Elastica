@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Elastica\Query;
 
 use Elastica\Script\AbstractScript;
+use Elastica\Util;
 
 /**
  * Class FunctionScore.
@@ -65,10 +66,10 @@ class FunctionScore extends AbstractQuery
     /**
      * Add a function to the function_score query.
      *
-     * @param string                     $functionType   valid values are DECAY_* constants and script_score
-     * @param AbstractScript|array|float $functionParams the body of the function. See documentation for proper syntax.
-     * @param AbstractQuery|null         $filter         filter to apply to the function
-     * @param float|null                 $weight         function weight
+     * @param string                               $functionType   valid values are DECAY_* constants and script_score
+     * @param AbstractScript|array|float|\stdClass $functionParams the body of the function. See documentation for proper syntax.
+     * @param AbstractQuery|null                   $filter         filter to apply to the function
+     * @param float|null                           $weight         function weight
      *
      * @return $this
      */
@@ -78,6 +79,10 @@ class FunctionScore extends AbstractQuery
         ?AbstractQuery $filter = null,
         ?float $weight = null,
     ): self {
+        if (\in_array($functionType, [self::DECAY_GAUSS, self::DECAY_LINEAR, self::DECAY_EXPONENTIAL], true)) {
+            $functionParams = Util::listToObject($functionParams);
+        }
+
         $function = [
             $functionType => $functionParams,
         ];
@@ -152,7 +157,7 @@ class FunctionScore extends AbstractQuery
             $functionParams['multi_value_mode'] = $multiValueMode;
         }
 
-        return $this->addFunction($function, $this->_keyedByField($functionParams), $filter, $weight);
+        return $this->addFunction($function, $functionParams, $filter, $weight);
     }
 
     /**

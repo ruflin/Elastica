@@ -18,6 +18,7 @@ use Elastica\ArrayableInterface;
 use Elastica\Document;
 use Elastica\JSON;
 use Elastica\Query;
+use Elastica\Query\InnerHits;
 use Elastica\Query\MatchAll;
 use Elastica\Suggest;
 use Elastica\Suggest\Term as SuggestTerm;
@@ -102,6 +103,26 @@ class NameZeroTest extends Base
         yield 'bucket_sort' => [
             (new BucketSort('s'))->addSort('0', 'desc'),
             '{"bucket_sort":{"sort":[{"0":{"order":"desc"}}]}}',
+        ];
+        yield 'query round-trip with aggregation named "0"' => [
+            new Query((new Query(new MatchAll()))->addAggregation($max)->toArray()),
+            '{"query":{"match_all":{}},"aggs":'.$maxJson.'}',
+        ];
+        yield 'query round-trip with suggestion named "0"' => [
+            new Query(Query::create(new Suggest(new SuggestTerm('0', 'f')))->toArray()),
+            '{"suggest":{"0":{"term":{"field":"f"}}},"query":{"match_all":{}}}',
+        ];
+        yield 'terms orders with object entry second' => [
+            (new Terms('t'))->setField('color')->setOrders([['0' => 'desc'], (object) ['_key' => 'asc']]),
+            '{"terms":{"field":"color","order":[{"0":"desc"},{"_key":"asc"}]}}',
+        ];
+        yield 'terms orders with object entry first' => [
+            (new Terms('t'))->setField('color')->setOrders([(object) ['0' => 'desc'], ['1' => 'asc']]),
+            '{"terms":{"field":"color","order":[{"0":"desc"},{"1":"asc"}]}}',
+        ];
+        yield 'inner_hits with stdClass params' => [
+            (new InnerHits())->setParam('0', 'x'),
+            '{"0":"x"}',
         ];
     }
 

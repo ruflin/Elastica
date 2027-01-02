@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Elastica\Query;
 
+use Elastica\Util;
+
 /**
  * geo_shape query for provided shapes.
  *
@@ -53,7 +55,7 @@ class GeoShapeProvided extends AbstractGeoShape
     public function toArray(): array
     {
         return [
-            'geo_shape' => $this->_keyedByField([
+            'geo_shape' => Util::listToObject([
                 $this->_path => [
                     'shape' => [
                         'type' => $this->_shapeType,

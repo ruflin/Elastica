@@ -63,7 +63,7 @@ class Suggest extends Param
                 $array[$baseName][$key] = $value;
             }
 
-            $array[$baseName] = $this->_keyedByName($array[$baseName]);
+            $array[$baseName] = Util::listToObject($array[$baseName]);
         }
 
         return $array;

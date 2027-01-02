@@ -169,18 +169,6 @@ class Param implements ArrayableInterface, \Countable
     }
 
     /**
-     * PHP turns the name "0" into an integer key, which json_encode() would write as a list.
-     *
-     * @param array<array-key, mixed> $values values keyed by a user-chosen name
-     *
-     * @return array<array-key, mixed>|\stdClass
-     */
-    protected function _keyedByName(array $values)
-    {
-        return $values && \array_is_list($values) ? (object) $values : $values;
-    }
-
-    /**
      * Param's name
      * Picks the last part of the class name and makes it snake_case
      * You can override this method if you want to change the name.

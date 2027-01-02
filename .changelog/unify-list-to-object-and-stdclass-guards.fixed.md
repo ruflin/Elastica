@@ -1,0 +1,1 @@
+* Fixed `TypeError` and `Error` crashes when `\stdClass` values are passed to `Query` (such as round-tripping `toArray()` with an aggregation or suggestion named `"0"`), `InnerHits`, `AbstractAggregation` orders, `Composite`, `AdjacencyMatrix`, `Filters`, or `BucketSort`, and fixed `FunctionScore::addFunction()` decay functions on field `"0"`.

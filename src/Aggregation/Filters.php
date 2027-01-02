@@ -6,6 +6,7 @@ namespace Elastica\Aggregation;
 
 use Elastica\Exception\InvalidException;
 use Elastica\Query\AbstractQuery;
+use Elastica\Util;
 
 /**
  * Class Filters.
@@ -50,7 +51,7 @@ class Filters extends AbstractAggregation
         $array = parent::toArray();
 
         if (self::NAMED_TYPE === $this->_type && isset($array['filters']['filters'])) {
-            $array['filters']['filters'] = $this->_keyedByName($array['filters']['filters']);
+            $array['filters']['filters'] = Util::listToObject($array['filters']['filters']);
         }
 
         return $array;

@@ -6,6 +6,7 @@ namespace Elastica\Aggregation;
 
 use Elastica\Exception\InvalidException;
 use Elastica\Query\AbstractQuery;
+use Elastica\Util;
 
 /**
  * Class Filter.
@@ -47,7 +48,7 @@ class Filter extends AbstractAggregation
         ];
 
         if ($this->_aggs) {
-            $array['aggs'] = $this->_keyedByName($this->_convertArrayable($this->_aggs));
+            $array['aggs'] = Util::listToObject($this->_convertArrayable($this->_aggs));
         }
 
         return $array;

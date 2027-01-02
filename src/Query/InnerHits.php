@@ -23,13 +23,8 @@ class InnerHits extends AbstractQuery
     {
         $array = parent::toArray();
 
-        // no script fields, or ones named "0", "1", ..., would be sent as a JSON list
-        if (\is_array($array['inner_hits']['script_fields'] ?? null) && \array_is_list($array['inner_hits']['script_fields'])) {
-            $array['inner_hits']['script_fields'] = (object) $array['inner_hits']['script_fields'];
-        }
-
         // if there are no params, it's ok, but ES will throw exception if json
-        // will be like {"top_hits":[]} instead of {"top_hits":{}}
+        // will be like {"inner_hits":[]} instead of {"inner_hits":{}}
         if (empty($array['inner_hits'])) {
             $array['inner_hits'] = new \stdClass();
         }
