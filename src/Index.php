@@ -325,7 +325,7 @@ class Index implements SearchableInterface
      */
     public function deleteById(string $id, array $options = []): Response
     {
-        if (!\trim($id)) {
+        if ('' === \trim($id)) {
             throw new NotFoundException('Doc id "'.$id.'" not found and can not be deleted');
         }
 

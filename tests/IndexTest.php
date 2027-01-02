@@ -8,6 +8,7 @@ use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Elastica\Client;
 use Elastica\Document;
 use Elastica\Exception\InvalidException;
+use Elastica\Exception\NotFoundException;
 use Elastica\Index;
 use Elastica\Mapping;
 use Elastica\Query;
@@ -179,6 +180,38 @@ class IndexTest extends BaseTest
 
         $this->assertEquals('test', $doc1->getIndex());
         $this->assertEquals('test', $doc2->getIndex());
+    }
+
+    #[Group('functional')]
+    public function testDeleteByIdWithIdZero(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('0', ['name' => 'zero']));
+        $index->refresh();
+
+        $response = $index->deleteById('0');
+
+        $this->assertSame('deleted', $response->getData()['result']);
+        $index->refresh();
+        $this->assertSame(0, $index->count());
+    }
+
+    #[DataProvider('provideBlankIds')]
+    #[Group('unit')]
+    public function testDeleteByIdWithBlankId(string $id): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->_getClient()->getIndex('test')->deleteById($id);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideBlankIds(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'whitespace' => [" \t\n "];
     }
 
     #[Group('functional')]
