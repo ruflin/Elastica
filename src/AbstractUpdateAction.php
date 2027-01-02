@@ -33,7 +33,7 @@ class AbstractUpdateAction extends Param
      */
     public function setId(?string $id = null): self
     {
-        return $this->setParam('_id', $id);
+        return $this->_setActionOption('_id', $id);
     }
 
     /**
@@ -43,7 +43,7 @@ class AbstractUpdateAction extends Param
      */
     public function getId(): ?string
     {
-        return $this->hasParam('_id') ? $this->getParam('_id') : null;
+        return $this->_hasActionOption('_id') ? $this->_getActionOption('_id') : null;
     }
 
     public function hasId(): bool
@@ -62,7 +62,7 @@ class AbstractUpdateAction extends Param
             $index = $index->getName();
         }
 
-        return $this->setParam('_index', $index);
+        return $this->_setActionOption('_index', $index);
     }
 
     /**
@@ -74,7 +74,7 @@ class AbstractUpdateAction extends Param
      */
     public function getIndex()
     {
-        return $this->getParam('_index');
+        return $this->_getActionOption('_index');
     }
 
     /**
@@ -112,7 +112,9 @@ class AbstractUpdateAction extends Param
      */
     public function clearVersionParams(): self
     {
-        unset($this->_params['version'], $this->_params['if_seq_no'], $this->_params['if_primary_term']);
+        foreach (['version', 'if_seq_no', 'if_primary_term'] as $key) {
+            $this->_removeActionOption($key);
+        }
         $this->_responseVersionParams = [];
 
         return $this;
@@ -127,8 +129,8 @@ class AbstractUpdateAction extends Param
     public function isVersionParamFromResponse(string $key): bool
     {
         return isset($this->_responseVersionParams[$key])
-            && $this->hasParam($key)
-            && $this->getParam($key) === $this->_responseVersionParams[$key];
+            && $this->_hasActionOption($key)
+            && $this->_getActionOption($key) === $this->_responseVersionParams[$key];
     }
 
     /**
@@ -142,7 +144,7 @@ class AbstractUpdateAction extends Param
      */
     public function setSequenceNumber(int $number): self
     {
-        return $this->setParam('if_seq_no', $number);
+        return $this->_setActionOption('if_seq_no', $number);
     }
 
     /**
@@ -154,12 +156,12 @@ class AbstractUpdateAction extends Param
      */
     public function getSequenceNumber(): int
     {
-        return $this->getParam('if_seq_no');
+        return $this->_getActionOption('if_seq_no');
     }
 
     public function hasSequenceNumber(): bool
     {
-        return $this->hasParam('if_seq_no');
+        return $this->_hasActionOption('if_seq_no');
     }
 
     /**
@@ -173,7 +175,7 @@ class AbstractUpdateAction extends Param
      */
     public function setPrimaryTerm(int $term): self
     {
-        return $this->setParam('if_primary_term', $term);
+        return $this->_setActionOption('if_primary_term', $term);
     }
 
     /**
@@ -185,12 +187,12 @@ class AbstractUpdateAction extends Param
      */
     public function getPrimaryTerm(): int
     {
-        return $this->getParam('if_primary_term');
+        return $this->_getActionOption('if_primary_term');
     }
 
     public function hasPrimaryTerm(): bool
     {
-        return $this->hasParam('if_primary_term');
+        return $this->_hasActionOption('if_primary_term');
     }
 
     /**
@@ -208,7 +210,7 @@ class AbstractUpdateAction extends Param
      */
     public function setVersion($version)
     {
-        return $this->setParam('version', (int) $version);
+        return $this->_setActionOption('version', (int) $version);
     }
 
     /**
@@ -220,7 +222,7 @@ class AbstractUpdateAction extends Param
      */
     public function getVersion()
     {
-        return $this->getParam('version');
+        return $this->_getActionOption('version');
     }
 
     /**
@@ -228,7 +230,7 @@ class AbstractUpdateAction extends Param
      */
     public function hasVersion()
     {
-        return $this->hasParam('version');
+        return $this->_hasActionOption('version');
     }
 
     /**
@@ -240,7 +242,7 @@ class AbstractUpdateAction extends Param
      */
     public function setOpType($opType)
     {
-        return $this->setParam('op_type', $opType);
+        return $this->_setActionOption('op_type', $opType);
     }
 
     /**
@@ -252,7 +254,7 @@ class AbstractUpdateAction extends Param
      */
     public function getOpType()
     {
-        return $this->getParam('op_type');
+        return $this->_getActionOption('op_type');
     }
 
     /**
@@ -260,19 +262,19 @@ class AbstractUpdateAction extends Param
      */
     public function hasOpType()
     {
-        return $this->hasParam('op_type');
+        return $this->_hasActionOption('op_type');
     }
 
     /**
      * Set routing query param.
      *
-     * @param string $value routing
+     * @param string|null $value routing, or null for none
      *
      * @return $this
      */
     public function setRouting($value)
     {
-        return $this->setParam('routing', $value);
+        return $this->_setActionOption('routing', $value);
     }
 
     /**
@@ -284,7 +286,7 @@ class AbstractUpdateAction extends Param
      */
     public function getRouting()
     {
-        return $this->getParam('routing');
+        return $this->_getActionOption('routing');
     }
 
     /**
@@ -292,7 +294,7 @@ class AbstractUpdateAction extends Param
      */
     public function hasRouting()
     {
-        return $this->hasParam('routing');
+        return $this->_hasActionOption('routing');
     }
 
     /**
@@ -306,7 +308,7 @@ class AbstractUpdateAction extends Param
             $fields = \implode(',', $fields);
         }
 
-        return $this->setParam('fields', (string) $fields);
+        return $this->_setActionOption('fields', (string) $fields);
     }
 
     /**
@@ -324,7 +326,7 @@ class AbstractUpdateAction extends Param
      */
     public function getFields()
     {
-        return $this->getParam('fields');
+        return $this->_getActionOption('fields');
     }
 
     /**
@@ -332,7 +334,7 @@ class AbstractUpdateAction extends Param
      */
     public function hasFields()
     {
-        return $this->hasParam('fields');
+        return $this->_hasActionOption('fields');
     }
 
     /**
@@ -342,7 +344,7 @@ class AbstractUpdateAction extends Param
      */
     public function setRetryOnConflict($num)
     {
-        return $this->setParam('retry_on_conflict', (int) $num);
+        return $this->_setActionOption('retry_on_conflict', (int) $num);
     }
 
     /**
@@ -352,7 +354,7 @@ class AbstractUpdateAction extends Param
      */
     public function getRetryOnConflict()
     {
-        return $this->getParam('retry_on_conflict');
+        return $this->_getActionOption('retry_on_conflict');
     }
 
     /**
@@ -360,7 +362,7 @@ class AbstractUpdateAction extends Param
      */
     public function hasRetryOnConflict()
     {
-        return $this->hasParam('retry_on_conflict');
+        return $this->_hasActionOption('retry_on_conflict');
     }
 
     /**
@@ -376,7 +378,7 @@ class AbstractUpdateAction extends Param
             $refresh = $refresh ? Reindex::REFRESH_TRUE : Reindex::REFRESH_FALSE;
         }
 
-        return $this->setParam(Reindex::REFRESH, $refresh);
+        return $this->_setActionOption(Reindex::REFRESH, $refresh);
     }
 
     /**
@@ -386,7 +388,7 @@ class AbstractUpdateAction extends Param
      */
     public function getRefresh()
     {
-        $refresh = $this->getParam('refresh');
+        $refresh = $this->_getActionOption('refresh');
 
         return \in_array($refresh, [Reindex::REFRESH_TRUE, Reindex::REFRESH_FALSE], true)
             ? Reindex::REFRESH_TRUE === $refresh
@@ -398,7 +400,7 @@ class AbstractUpdateAction extends Param
      */
     public function hasRefresh()
     {
-        return $this->hasParam('refresh');
+        return $this->_hasActionOption('refresh');
     }
 
     /**
@@ -408,7 +410,7 @@ class AbstractUpdateAction extends Param
      */
     public function setTimeout($timeout)
     {
-        return $this->setParam('timeout', $timeout);
+        return $this->_setActionOption('timeout', $timeout);
     }
 
     /**
@@ -418,7 +420,7 @@ class AbstractUpdateAction extends Param
      */
     public function getTimeout()
     {
-        return $this->getParam('timeout');
+        return $this->_getActionOption('timeout');
     }
 
     /**
@@ -426,7 +428,7 @@ class AbstractUpdateAction extends Param
      */
     public function hasTimeout()
     {
-        return $this->hasParam('timeout');
+        return $this->_hasActionOption('timeout');
     }
 
     /**
@@ -436,7 +438,7 @@ class AbstractUpdateAction extends Param
      */
     public function setConsistency($timeout)
     {
-        return $this->setParam('consistency', $timeout);
+        return $this->_setActionOption('consistency', $timeout);
     }
 
     /**
@@ -446,7 +448,7 @@ class AbstractUpdateAction extends Param
      */
     public function getConsistency()
     {
-        return $this->getParam('consistency');
+        return $this->_getActionOption('consistency');
     }
 
     /**
@@ -454,7 +456,7 @@ class AbstractUpdateAction extends Param
      */
     public function hasConsistency()
     {
-        return $this->hasParam('consistency');
+        return $this->_hasActionOption('consistency');
     }
 
     /**
@@ -464,7 +466,7 @@ class AbstractUpdateAction extends Param
      */
     public function setReplication($timeout)
     {
-        return $this->setParam('replication', $timeout);
+        return $this->_setActionOption('replication', $timeout);
     }
 
     /**
@@ -474,7 +476,7 @@ class AbstractUpdateAction extends Param
      */
     public function getReplication()
     {
-        return $this->getParam('replication');
+        return $this->_getActionOption('replication');
     }
 
     /**
@@ -482,7 +484,7 @@ class AbstractUpdateAction extends Param
      */
     public function hasReplication()
     {
-        return $this->hasParam('replication');
+        return $this->_hasActionOption('replication');
     }
 
     /**
@@ -523,12 +525,60 @@ class AbstractUpdateAction extends Param
      */
     public function getOptions(array $fields = [])
     {
-        $params = $fields ? \array_intersect_key($this->getParams(), \array_flip($fields)) : $this->getParams();
+        $params = $fields ? $this->_getActionOptions($fields) : $this->getParams();
 
+        return self::_filterOptions($params);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    protected static function _filterOptions(array $options): array
+    {
         return \array_filter(
-            $params,
+            $options,
             static fn ($value, $key): bool => $value || '0' === $value || ('routing' === $key && 0 === $value),
             \ARRAY_FILTER_USE_BOTH
         );
+    }
+
+    /**
+     * Sets a setting of the action, like the ID or the routing. Scripts store them apart from their params.
+     *
+     * @return $this
+     */
+    protected function _setActionOption(string $key, mixed $value): self
+    {
+        return $this->setParam($key, $value);
+    }
+
+    /**
+     * @throws InvalidException
+     */
+    protected function _getActionOption(string $key): mixed
+    {
+        return $this->getParam($key);
+    }
+
+    protected function _hasActionOption(string $key): bool
+    {
+        return $this->hasParam($key);
+    }
+
+    protected function _removeActionOption(string $key): void
+    {
+        unset($this->_params[$key]);
+    }
+
+    /**
+     * @param string[] $keys
+     *
+     * @return array<string, mixed>
+     */
+    protected function _getActionOptions(array $keys): array
+    {
+        return \array_intersect_key($this->getParams(), \array_flip($keys));
     }
 }
