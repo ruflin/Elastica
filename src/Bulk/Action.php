@@ -55,13 +55,13 @@ class Action
             $source = $this->getSource();
             if (\is_string($source)) {
                 $string .= $source;
-            } elseif (\is_array($source) && \array_key_exists('doc', $source) && \is_string($source['doc'])) {
-                if (isset($source['doc_as_upsert'])) {
-                    $docAsUpsert = ', "doc_as_upsert": '.($source['doc_as_upsert'] ? 'true' : 'false');
-                } else {
-                    $docAsUpsert = '';
+            } elseif ($this->_hasJsonStringDocument($source)) {
+                $parts = [];
+                foreach ($source as $key => $value) {
+                    $isJson = ('doc' === $key || 'upsert' === $key) && \is_string($value);
+                    $parts[] = JSON::stringify((string) $key).': '.($isJson ? $value : JSON::stringify($value, \JSON_UNESCAPED_UNICODE));
                 }
-                $string .= '{"doc": '.$source['doc'].$docAsUpsert.'}';
+                $string .= '{'.\implode(', ', $parts).'}';
             } else {
                 $string .= JSON::stringify($source, \JSON_UNESCAPED_UNICODE);
             }
@@ -181,5 +181,14 @@ class Action
     public static function isValidOpType(?string $opType = null): bool
     {
         return \in_array($opType, self::$opTypes, true);
+    }
+
+    /**
+     * Whether `doc` or, for an update, `upsert` is already JSON encoded and has to be inserted as it is.
+     */
+    private function _hasJsonStringDocument(array $source): bool
+    {
+        return \is_string($source['doc'] ?? null)
+            || (self::OP_TYPE_UPDATE === $this->_opType && \is_string($source['upsert'] ?? null));
     }
 }
