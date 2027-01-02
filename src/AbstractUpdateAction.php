@@ -515,16 +515,20 @@ class AbstractUpdateAction extends Param
     }
 
     /**
+     * Returns the params with a truthy value. The string "0" and the routing 0 are kept, both are valid values.
+     *
      * @param array $fields if empty array all options will be returned
      *
      * @return array
      */
     public function getOptions(array $fields = [])
     {
-        if ($fields) {
-            return \array_filter(\array_intersect_key($this->getParams(), \array_flip($fields)));
-        }
+        $params = $fields ? \array_intersect_key($this->getParams(), \array_flip($fields)) : $this->getParams();
 
-        return \array_filter($this->getParams());
+        return \array_filter(
+            $params,
+            static fn ($value, $key): bool => $value || '0' === $value || ('routing' === $key && 0 === $value),
+            \ARRAY_FILTER_USE_BOTH
+        );
     }
 }

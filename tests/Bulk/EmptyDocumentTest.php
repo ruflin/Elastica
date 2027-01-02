@@ -53,7 +53,7 @@ class EmptyDocumentTest extends BaseTest
         yield 'scripted upsert' => [
             $script,
             Action::OP_TYPE_UPDATE,
-            '{"update":{}}'."\n".'{"script":{"source":"return 1"},"upsert":{},"scripted_upsert":true}'."\n",
+            '{"update":{}}'."\n".'{"script":{"source":"return 1"},"scripted_upsert":true,"upsert":{}}'."\n",
         ];
     }
 

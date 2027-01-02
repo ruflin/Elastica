@@ -1,0 +1,1 @@
+* `Script::setScriptedUpsert(true)` is no longer ignored by `updateDocument()`, which stored the upsert document without running the script on it. It also works without upsert data now, which failed with a `document_missing_exception` or a parse error before, both with `updateDocument()` and in bulk requests [#2417](https://github.com/ruflin/Elastica/pull/2417).
