@@ -71,6 +71,8 @@ use Elastica\Suggest\AbstractSuggest;
  */
 class Query extends Param
 {
+    use FieldMapTrait;
+
     /**
      * If the current query has a suggest in it.
      *
@@ -214,15 +216,36 @@ class Query extends Param
     }
 
     /**
-     * Adds a highlight argument.
+     * Adds highlight arguments to the ones already set.
      *
-     * @param mixed $highlight Add highlight argument
+     * Fields are combined, any other argument replaces an earlier one of the same name.
+     *
+     * @param mixed $highlight Highlight arguments in the same format as for setHighlight()
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/search-request-highlighting.html
      */
     public function addHighlight($highlight): self
     {
-        return $this->addParam('highlight', $highlight);
+        if ($highlight instanceof \stdClass) {
+            $highlight = (array) $highlight;
+        }
+
+        // Anything else cannot be merged and is appended as before.
+        if (!\is_array($highlight)) {
+            return $this->addParam('highlight', $highlight);
+        }
+
+        if ([] === $highlight) {
+            return $this;
+        }
+
+        $current = (array) ($this->_params['highlight'] ?? []);
+
+        if (isset($current['fields'], $highlight['fields'])) {
+            $highlight['fields'] = $this->_mergeHighlightFields((array) $current['fields'], (array) $highlight['fields']);
+        }
+
+        return $this->setParam('highlight', \array_replace($current, $highlight));
     }
 
     /**
@@ -359,7 +382,7 @@ class Query extends Param
             $array['script_fields'] = (object) $array['script_fields'];
         }
 
-        return $array;
+        return $this->_keepSearchFieldMaps($array);
     }
 
     /**
@@ -461,13 +484,19 @@ class Query extends Param
     }
 
     /**
-     * @param array<string, float> $indicesBoost
+     * @param array<int|string, float> $indicesBoost
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/search-multiple-indices.html#index-boost
      */
     public function setIndicesBoost(array $indicesBoost): self
     {
-        return $this->setParam('indices_boost', \array_chunk($indicesBoost, 1, true));
+        $boosts = [];
+        foreach (\array_chunk($indicesBoost, 1, true) as $boost) {
+            // PHP turns the key "0" into an integer, so this map would be sent as a JSON list.
+            $boosts[] = \array_is_list($boost) ? (object) $boost : $boost;
+        }
+
+        return $this->setParam('indices_boost', $boosts);
     }
 
     /**

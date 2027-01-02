@@ -42,11 +42,11 @@ class GeoPolygon extends AbstractQuery
     public function toArray(): array
     {
         return [
-            'geo_polygon' => [
+            'geo_polygon' => $this->_keyedByField([
                 $this->_key => [
                     'points' => $this->_points,
                 ],
-            ],
+            ]),
         ];
     }
 

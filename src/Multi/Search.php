@@ -63,11 +63,14 @@ class Search
     }
 
     /**
+     * Adds a search under the given key, replacing the search already using it.
+     * Without a key, the search is appended.
+     *
      * @return $this
      */
     public function addSearch(BaseSearch $search, int|string|null $key = null): self
     {
-        if ($key) {
+        if (null !== $key) {
             $this->_searches[$key] = $search;
         } else {
             $this->_searches[] = $search;
@@ -77,14 +80,18 @@ class Search
     }
 
     /**
+     * The searches of a list are appended. Any other array keeps its keys.
+     *
      * @param BaseSearch[] $searches
      *
      * @return $this
      */
     public function addSearches(array $searches): self
     {
+        $isList = \array_is_list($searches);
+
         foreach ($searches as $key => $search) {
-            $this->addSearch($search, $key);
+            $this->addSearch($search, $isList ? null : $key);
         }
 
         return $this;
