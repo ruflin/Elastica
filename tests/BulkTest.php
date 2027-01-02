@@ -851,6 +851,26 @@ class BulkTest extends BaseTest
         $this->assertArrayNotHasKey('retry_on_conflict', $bulk->getActions()[0]->getMetadata());
     }
 
+    #[Group('unit')]
+    #[DataProvider('nonUpdateOpTypeProvider')]
+    public function testDefaultRetryOnConflictIsNotAddedToNonUpdateActions(string $opType): void
+    {
+        $bulk = new Bulk($this->_getClient(['retryOnConflict' => 5]));
+        $bulk->addDocument(new Document('1', ['name' => 'Sue Storm']), $opType);
+
+        $this->assertArrayNotHasKey('retry_on_conflict', $bulk->getActions()[0]->getMetadata());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function nonUpdateOpTypeProvider(): iterable
+    {
+        yield 'index' => [Action::OP_TYPE_INDEX];
+        yield 'create' => [Action::OP_TYPE_CREATE];
+        yield 'delete' => [Action::OP_TYPE_DELETE];
+    }
+
     #[Group('functional')]
     #[DataProvider('retryPayloadProvider')]
     public function testUpdateWithConcurrencyControlAndDefaultRetryOnConflict(Document|Script $data): void
