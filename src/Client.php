@@ -17,6 +17,7 @@ use Elastic\Elasticsearch\Transport\Adapter\AdapterInterface;
 use Elastic\Elasticsearch\Transport\Adapter\AdapterOptions;
 use Elastic\Transport\Exception\NoAsyncClientException;
 use Elastic\Transport\Exception\NoNodeAvailableException;
+use Elastic\Transport\Serializer\JsonSerializer;
 use Elastic\Transport\Transport;
 use Elastic\Transport\TransportBuilder;
 use Elastica\Bulk\Action;
@@ -354,7 +355,10 @@ class Client implements ClientInterface
 
         $options += $this->_getDefaultRetryOnConflict($data, $options);
 
-        $params['body'] = $requestData;
+        // Raw data is sent as passed in
+        $params['body'] = $data instanceof AbstractScript || $data instanceof Document
+            ? $this->_insertJsonStrings($requestData)
+            : $requestData;
 
         $response = $this->update(\array_merge($params, $options));
 
@@ -718,6 +722,36 @@ class Client implements ClientInterface
         }
 
         return $concurrencyOptions;
+    }
+
+    /**
+     * Inserts a `doc` or `upsert` which is already JSON encoded into the body, as encoding it again would send a string.
+     *
+     * @return array|string
+     */
+    private function _insertJsonStrings(array $requestData)
+    {
+        $jsonStrings = \array_filter(
+            \array_intersect_key($requestData, ['doc' => true, 'upsert' => true]),
+            '\is_string'
+        );
+
+        if (!$jsonStrings) {
+            return $requestData;
+        }
+
+        $parts = [];
+        foreach ($jsonStrings as $key => $json) {
+            $parts[] = '"'.$key.'":'.$json;
+        }
+
+        // The other keys are serialized the same way the transport does it for an array body
+        $rest = JsonSerializer::serialize(\array_diff_key($requestData, $jsonStrings));
+        if ('{}' !== $rest) {
+            $parts[] = \substr($rest, 1, -1);
+        }
+
+        return '{'.\implode(',', $parts).'}';
     }
 
     /**

@@ -635,6 +635,35 @@ class ClientFunctionalTest extends BaseTest
         $this->assertEquals('value2updated', $data['field2']);
     }
 
+    public function testUpdateDocumentByJsonStringDocument(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['field1' => 'value1']));
+
+        $index->updateDocument(new Document('1', '{"field2":"value2"}'));
+
+        $this->assertSame(['field1' => 'value1', 'field2' => 'value2'], $index->getDocument('1')->getData());
+    }
+
+    #[DataProvider('provideJsonStringUpsert')]
+    public function testUpdateDocumentWithJsonStringUpsert(Document|Script $data, array|string $upsert): void
+    {
+        $index = $this->_createIndex();
+
+        $data->setUpsert(new Document('1', $upsert));
+        $index->getClient()->updateDocument('1', $data, $index->getName());
+
+        $this->assertSame(['field1' => 'upsert'], $index->getDocument('1')->getData());
+    }
+
+    public static function provideJsonStringUpsert(): iterable
+    {
+        yield 'string document, string upsert' => [new Document('1', '{"field1":"doc"}'), '{"field1":"upsert"}'];
+        yield 'string document, array upsert' => [new Document('1', '{"field1":"doc"}'), ['field1' => 'upsert']];
+        yield 'array document, string upsert' => [new Document('1', ['field1' => 'doc']), '{"field1":"upsert"}'];
+        yield 'script, string upsert' => [new Script('ctx._source.field1 = "script"'), '{"field1":"upsert"}'];
+    }
+
     public function testDocAsUpsert(): void
     {
         $index = $this->_createIndex();
