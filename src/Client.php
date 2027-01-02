@@ -315,7 +315,7 @@ class Client implements ClientInterface
             $requestData = $data->toArray();
         } elseif ($data instanceof Document) {
             // An empty array would be encoded as a JSON list, `doc` and `upsert` have to be objects
-            $requestData = ['doc' => [] === $data->getData() ? new \stdClass() : $data->getData()];
+            $requestData = ['doc' => [] === $data->getData() ? new \stdClass() : Util::listToObject($data->getData())];
 
             if ($data->getDocAsUpsert()) {
                 $requestData['doc_as_upsert'] = true;
@@ -342,7 +342,7 @@ class Client implements ClientInterface
         if ($data instanceof AbstractScript || $data instanceof Document) {
             if ($data->hasUpsert()) {
                 $upsert = $data->getUpsert()->getData();
-                $requestData['upsert'] = [] === $upsert ? new \stdClass() : $upsert;
+                $requestData['upsert'] = [] === $upsert ? new \stdClass() : Util::listToObject($upsert);
             }
         }
 

@@ -6,6 +6,7 @@ namespace Elastica\Script;
 
 use Elastica\AbstractUpdateAction;
 use Elastica\Exception\InvalidException;
+use Elastica\Util;
 
 /**
  * Base class for Script object.
@@ -98,7 +99,7 @@ abstract class AbstractScript extends AbstractUpdateAction
         $array = $this->getScriptTypeArray();
 
         if ($this->_params) {
-            $array['params'] = $this->_convertArrayable($this->_params);
+            $array['params'] = Util::listToObject($this->_convertArrayable($this->_params));
         }
 
         if (null !== $this->_lang) {
@@ -117,6 +118,11 @@ abstract class AbstractScript extends AbstractUpdateAction
     {
         $params = $data['script']['params'] ?? [];
         $lang = $data['script']['lang'] ?? null;
+
+        // toArray() returns an object if the only param is named "0"
+        if ($params instanceof \stdClass) {
+            $params = (array) $params;
+        }
 
         if (!\is_array($params)) {
             throw new InvalidException('Script params must be an array');

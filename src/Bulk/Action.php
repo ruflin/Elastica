@@ -7,6 +7,7 @@ namespace Elastica\Bulk;
 use Elastica\Bulk;
 use Elastica\Index;
 use Elastica\JSON;
+use Elastica\Util;
 
 class Action
 {
@@ -60,13 +61,13 @@ class Action
                 $string .= $source;
             } elseif ($this->_hasJsonStringDocument($source)) {
                 $parts = [];
-                foreach ($source as $key => $value) {
+                foreach ($this->_keepJsonObjects($source) as $key => $value) {
                     $isJson = ('doc' === $key || 'upsert' === $key) && \is_string($value);
                     $parts[] = JSON::stringify((string) $key).': '.($isJson ? $value : JSON::stringify($value, \JSON_UNESCAPED_UNICODE));
                 }
                 $string .= '{'.\implode(', ', $parts).'}';
             } else {
-                $string .= JSON::stringify($source, \JSON_UNESCAPED_UNICODE);
+                $string .= JSON::stringify($this->_keepJsonObjects($source), \JSON_UNESCAPED_UNICODE);
             }
             $string .= Bulk::DELIMITER;
         }
@@ -193,5 +194,25 @@ class Action
     {
         return self::OP_TYPE_UPDATE === $this->_opType
             && (\is_string($source['doc'] ?? null) || \is_string($source['upsert'] ?? null));
+    }
+
+    /**
+     * The source line and the `doc` and `upsert` of an update have to be JSON objects.
+     *
+     * @return array|\stdClass
+     */
+    private function _keepJsonObjects(array $source)
+    {
+        if (self::OP_TYPE_UPDATE !== $this->_opType) {
+            return Util::listToObject($source);
+        }
+
+        foreach (['doc', 'upsert'] as $key) {
+            if (isset($source[$key])) {
+                $source[$key] = Util::listToObject($source[$key]);
+            }
+        }
+
+        return $source;
     }
 }

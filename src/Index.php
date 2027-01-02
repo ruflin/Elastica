@@ -222,7 +222,7 @@ class Index implements SearchableInterface
         $options += $this->_getVersionOptions($doc);
 
         // An empty array is not sent as request body at all
-        $params['body'] = [] === $doc->getData() ? new \stdClass() : $doc->getData();
+        $params['body'] = [] === $doc->getData() ? new \stdClass() : Util::listToObject($doc->getData());
         $params = \array_merge($params, $options);
 
         $response = $this->_client->toElasticaResponse($this->_client->index($params));
