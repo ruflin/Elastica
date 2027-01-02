@@ -174,6 +174,40 @@ class AbstractDocumentTest extends BaseTest
     }
 
     #[Group('unit')]
+    #[DataProvider('internalVersionZeroProvider')]
+    public function testVersionZeroSetByUserIsSentForInternalVersioning(string $opType, ?string $versionType): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersion(0);
+        if (null !== $versionType) {
+            $document->setParam('version_type', $versionType);
+        }
+
+        $this->assertSame(0, AbstractDocument::create($document, $opType)->getMetadata()['version'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{string, string|null}>
+     */
+    public static function internalVersionZeroProvider(): iterable
+    {
+        foreach ([AbstractDocument::OP_TYPE_INDEX, AbstractDocument::OP_TYPE_CREATE, AbstractDocument::OP_TYPE_UPDATE] as $opType) {
+            yield $opType => [$opType, null];
+            yield $opType.' with internal version type' => [$opType, 'internal'];
+        }
+    }
+
+    #[Group('unit')]
+    #[DataProvider('versionedOpTypeProvider')]
+    public function testVersionZeroFromResponseIsNotSent(string $opType): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersionParams(['_version' => 0]);
+
+        $this->assertArrayNotHasKey('version', AbstractDocument::create($document, $opType)->getMetadata());
+    }
+
+    #[Group('unit')]
     public function testExternalVersionReplacesConcurrencyControlFromResponse(): void
     {
         $document = $this->createDocumentWithResponseVersionParams();
