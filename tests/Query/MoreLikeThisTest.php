@@ -531,6 +531,33 @@ class MoreLikeThisTest extends BaseTest
     }
 
     #[Group('unit')]
+    public function testToArrayForEmptySource(): void
+    {
+        $expected = '{"more_like_this":{"like":{"_index":"index","doc":{}}}}';
+
+        foreach ([['_index' => 'index', '_source' => []], new Document(null, [], 'index')] as $like) {
+            $query = (new MoreLikeThis())->setLike($like);
+
+            $this->assertSame($expected, \json_encode($query->toArray(), \JSON_THROW_ON_ERROR));
+        }
+    }
+
+    #[Group('functional')]
+    public function testSearchByEmptyDocument(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['name' => 'batman']));
+        $index->refresh();
+        $name = $index->getName();
+
+        foreach ([['_index' => $name, '_source' => []], new Document(null, [], $name)] as $like) {
+            $query = (new MoreLikeThis())->setFields(['name'])->setLike($like);
+
+            $this->assertSame(0, $index->search($query)->count());
+        }
+    }
+
+    #[Group('unit')]
     public function testToArrayForSource(): void
     {
         $query = new MoreLikeThis();
