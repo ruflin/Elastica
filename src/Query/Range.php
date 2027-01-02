@@ -38,16 +38,4 @@ class Range extends AbstractQuery
     {
         return $this->setParam($fieldName, $args);
     }
-
-    public function toArray()
-    {
-        $data = parent::toArray();
-
-        // PHP turns the field name "0" into an integer key, which json_encode() would write as a list.
-        if (!empty($data['range']) && \array_is_list($data['range'])) {
-            $data['range'] = (object) $data['range'];
-        }
-
-        return $data;
-    }
 }
