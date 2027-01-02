@@ -1,0 +1,1 @@
+* Fixed `AbstractUpdateAction::isVersionParamFromResponse()` still treating a version, sequence number, or primary term as response-copied after the user explicitly set the same value via `setVersion()`, `setSequenceNumber()`, `setPrimaryTerm()`, `setParam()`, or `setParams()`.

@@ -305,4 +305,31 @@ class DocumentTest extends BaseTest
         $document->setVersion(3);
         $this->assertFalse($document->isVersionParamFromResponse('version'));
     }
+
+    public function testExplicitSetterClearsResponseVersionFlagEvenWithSameValue(): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersionParams(['_version' => 3, '_seq_no' => 0, '_primary_term' => 1]);
+
+        $this->assertTrue($document->isVersionParamFromResponse('version'));
+        $this->assertTrue($document->isVersionParamFromResponse('if_seq_no'));
+        $this->assertTrue($document->isVersionParamFromResponse('if_primary_term'));
+
+        $document->setVersion(3);
+        $this->assertFalse($document->isVersionParamFromResponse('version'));
+        $this->assertTrue($document->isVersionParamFromResponse('if_seq_no'));
+
+        $document->setSequenceNumber(0);
+        $this->assertFalse($document->isVersionParamFromResponse('if_seq_no'));
+        $this->assertTrue($document->isVersionParamFromResponse('if_primary_term'));
+
+        $document->setPrimaryTerm(1);
+        $this->assertFalse($document->isVersionParamFromResponse('if_primary_term'));
+
+        $document->setVersionParams(['_version' => 3, '_seq_no' => 0, '_primary_term' => 1]);
+        $document->setParams(['version' => 3, 'if_seq_no' => 0, 'if_primary_term' => 1]);
+        $this->assertFalse($document->isVersionParamFromResponse('version'));
+        $this->assertFalse($document->isVersionParamFromResponse('if_seq_no'));
+        $this->assertFalse($document->isVersionParamFromResponse('if_primary_term'));
+    }
 }
