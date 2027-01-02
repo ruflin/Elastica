@@ -28,15 +28,18 @@ class IndexDocument extends AbstractDocument
         $metadata = $action->getOptions([
             '_index',
             '_id',
-            'version',
             'version_type',
             'routing',
             'parent',
             'retry_on_conflict',
         ]);
 
-        // getOptions() filters out zero, which is a valid external version.
-        if ('internal' !== ($metadata['version_type'] ?? 'internal') && $action->hasVersion()) {
+        // Elasticsearch requires a version for external versioning, but rejects it for internal versioning. Documents
+        // loaded from Elasticsearch have a version too, which is left out. A version set by the user is always sent, so
+        // that Elasticsearch reports it instead of indexing the document without the requested check.
+        // 0 is a valid external version, but `getOptions()` filters it out.
+        $isInternal = 'internal' === ($metadata['version_type'] ?? 'internal');
+        if ($action->hasVersion() && !($isInternal && $action->isVersionParamFromResponse('version'))) {
             $metadata['version'] = $action->getVersion();
         }
 
