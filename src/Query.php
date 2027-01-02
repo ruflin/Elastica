@@ -71,6 +71,8 @@ use Elastica\Suggest\AbstractSuggest;
  */
 class Query extends Param
 {
+    use FieldMapTrait;
+
     /**
      * If the current query has a suggest in it.
      *
@@ -359,7 +361,7 @@ class Query extends Param
             $array['script_fields'] = (object) $array['script_fields'];
         }
 
-        return $array;
+        return $this->_keepSearchFieldMaps($array);
     }
 
     /**

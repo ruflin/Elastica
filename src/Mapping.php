@@ -15,6 +15,8 @@ use Elastica\Exception\InvalidException;
  */
 class Mapping
 {
+    use FieldMapTrait;
+
     /**
      * Mapping.
      *
@@ -149,7 +151,15 @@ class Mapping
      */
     public function toArray(): array
     {
-        return $this->_mapping;
+        $mapping = $this->_mapping;
+
+        foreach (['properties', 'runtime'] as $key) {
+            if (\is_array($mapping[$key] ?? null)) {
+                $mapping[$key] = $this->_keepFieldDefinitions($mapping[$key]);
+            }
+        }
+
+        return $mapping;
     }
 
     /**
