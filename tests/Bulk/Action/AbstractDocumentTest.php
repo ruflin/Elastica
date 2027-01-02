@@ -225,6 +225,49 @@ class AbstractDocumentTest extends BaseTest
         }
     }
 
+    #[Group('unit')]
+    #[DataProvider('updateResponseConcurrencyConflictProvider')]
+    public function testUpdateDropsResponseConcurrencyControlForUpsertAndRetry(callable $configure, array $expected): void
+    {
+        $document = $this->createDocumentWithResponseVersionParams();
+        $configure($document);
+
+        $this->assertEquals($expected, AbstractDocument::create($document, AbstractDocument::OP_TYPE_UPDATE)->getMetadata());
+    }
+
+    /**
+     * @return iterable<string, array{callable(Document): mixed, array<string, mixed>}>
+     */
+    public static function updateResponseConcurrencyConflictProvider(): iterable
+    {
+        yield 'doc_as_upsert' => [
+            static fn (Document $document) => $document->setDocAsUpsert(true),
+            ['_id' => '1', '_index' => 'index'],
+        ];
+        yield 'upsert' => [
+            static fn (Document $document) => $document->setUpsert(['foo' => 'upsert']),
+            ['_id' => '1', '_index' => 'index'],
+        ];
+        yield 'retry_on_conflict' => [
+            static fn (Document $document) => $document->setRetryOnConflict(3),
+            ['_id' => '1', '_index' => 'index', 'retry_on_conflict' => 3],
+        ];
+    }
+
+    #[Group('unit')]
+    public function testUpdateKeepsUserConcurrencyControlWithUpsert(): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setSequenceNumber(0);
+        $document->setPrimaryTerm(1);
+        $document->setDocAsUpsert(true);
+
+        $this->assertEquals(
+            ['_id' => '1', '_index' => 'index', 'if_seq_no' => 0, 'if_primary_term' => 1],
+            AbstractDocument::create($document, AbstractDocument::OP_TYPE_UPDATE)->getMetadata()
+        );
+    }
+
     private function createDocumentWithResponseVersionParams(): Document
     {
         $document = new Document('1', ['foo' => 'bar'], 'index');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elastica\Bulk\Action;
 
+use Elastica\AbstractUpdateAction;
 use Elastica\Document;
 use Elastica\Script\AbstractScript;
 
@@ -51,6 +52,26 @@ class UpdateDocument extends IndexDocument
         $this->setSource($source);
 
         return $this;
+    }
+
+    /**
+     * Elasticsearch rejects `if_seq_no`/`if_primary_term` next to an upsert or `retry_on_conflict`. Values copied from
+     * an earlier response are left out in that case, while values set by the user are still sent.
+     */
+    protected function _resolveVersionConflicts(AbstractUpdateAction $action, array $metadata): array
+    {
+        $metadata = parent::_resolveVersionConflicts($action, $metadata);
+
+        $isRejected = $action->hasUpsert()
+            || ($action instanceof Document && $action->getDocAsUpsert())
+            || ($action instanceof AbstractScript && $action->getScriptedUpsert())
+            || !empty($metadata['retry_on_conflict']);
+
+        if ($isRejected && $action->isVersionParamFromResponse('if_seq_no') && $action->isVersionParamFromResponse('if_primary_term')) {
+            unset($metadata['if_seq_no'], $metadata['if_primary_term']);
+        }
+
+        return $metadata;
     }
 
     /**

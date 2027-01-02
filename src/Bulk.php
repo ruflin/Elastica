@@ -371,14 +371,15 @@ class Bulk
             return;
         }
 
-        if ($data->hasRetryOnConflict() || $data->hasSequenceNumber() || $data->hasPrimaryTerm()) {
+        $metadata = $action->getMetadata();
+        if ($data->hasRetryOnConflict() || isset($metadata['if_seq_no']) || isset($metadata['if_primary_term'])) {
             return;
         }
 
         $retry = (int) $this->_client->getConfigValue('retryOnConflict', 0);
 
         if ($retry > 0) {
-            $action->setMetadata($action->getMetadata() + ['retry_on_conflict' => $retry]);
+            $action->setMetadata($metadata + ['retry_on_conflict' => $retry]);
         }
     }
 }

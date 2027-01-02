@@ -898,6 +898,45 @@ class BulkTest extends BaseTest
         yield 'script' => [new Script('ctx._source.name = "Mister Fantastic"', null, null, '1')];
     }
 
+    #[Group('functional')]
+    public function testBulkUpdateFetchedDocumentWithUpsertAndRetryOnConflict(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['name' => 'initial']));
+
+        $doc = $index->getDocument('1');
+        $doc->set('name', 'doc_as_upsert');
+        $doc->setDocAsUpsert(true);
+        $index->updateDocuments([$doc]);
+        $this->assertSame('doc_as_upsert', $index->getDocument('1')->get('name'));
+
+        $doc = $index->getDocument('1');
+        $doc->set('name', 'with_upsert');
+        $doc->setUpsert(['name' => 'upsert']);
+        $index->updateDocuments([$doc]);
+        $this->assertSame('with_upsert', $index->getDocument('1')->get('name'));
+
+        $doc = $index->getDocument('1');
+        $doc->set('name', 'with_retry');
+        $doc->setRetryOnConflict(3);
+        $index->updateDocuments([$doc]);
+        $this->assertSame('with_retry', $index->getDocument('1')->get('name'));
+
+        // With retryOnConflict client config, a fetched doc using doc_as_upsert drops response OCC and gets the default retry
+        $client = $this->_getClient(['retryOnConflict' => 5]);
+        $doc = $index->getDocument('1');
+        $doc->setDocAsUpsert(true);
+        $bulk = new Bulk($client);
+        $bulk->setIndex($index);
+        $bulk->addDocument($doc, Action::OP_TYPE_UPDATE);
+
+        $metadata = $bulk->getActions()[0]->getMetadata();
+        $this->assertArrayNotHasKey('if_seq_no', $metadata);
+        $this->assertArrayNotHasKey('if_primary_term', $metadata);
+        $this->assertSame(5, $metadata['retry_on_conflict']);
+        $this->assertTrue($bulk->send()->isOk());
+    }
+
     #[Group('unit')]
     public function testSetShardTimeout(): void
     {
