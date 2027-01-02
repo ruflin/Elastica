@@ -195,7 +195,7 @@ class MoreLikeThis extends AbstractQuery
 
         // If _id is provided, perform MLT on an existing document from the index
         // If _source is provided, perform MLT on a document provided as an input
-        if (!empty($document['_id'])) {
+        if ('' !== (string) ($document['_id'] ?? '')) {
             return \array_intersect_key($document, ['_index' => 1, '_id' => 1, 'routing' => 1]);
         }
         if (!empty($document['_source'])) {
