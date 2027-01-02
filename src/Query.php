@@ -463,13 +463,19 @@ class Query extends Param
     }
 
     /**
-     * @param array<string, float> $indicesBoost
+     * @param array<int|string, float> $indicesBoost
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/search-multiple-indices.html#index-boost
      */
     public function setIndicesBoost(array $indicesBoost): self
     {
-        return $this->setParam('indices_boost', \array_chunk($indicesBoost, 1, true));
+        $boosts = [];
+        foreach (\array_chunk($indicesBoost, 1, true) as $boost) {
+            // PHP turns the key "0" into an integer, so this map would be sent as a JSON list.
+            $boosts[] = \array_is_list($boost) ? (object) $boost : $boost;
+        }
+
+        return $this->setParam('indices_boost', $boosts);
     }
 
     /**
