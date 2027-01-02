@@ -1,1 +1,1 @@
-* Fixed `Client::updateDocument()` applying `Script::setRetryOnConflict()` after concurrency-control conflict resolution and sending `retry_on_conflict=0` when `Script::setRetryOnConflict(0)` disables the client config default.
+* Fixed `Client::updateDocument()` applying `Script::setRetryOnConflict()` after concurrency-control conflict resolution and sending `retry_on_conflict=0` when `Script::setRetryOnConflict(0)` disables the client config default [#2440](https://github.com/ruflin/Elastica/pull/2440).
