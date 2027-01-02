@@ -34,6 +34,26 @@ class SpanFirstTest extends BaseTest
         ], $data);
     }
 
+    #[Group('unit')]
+    public function testConstructorWithSingleArgument(): void
+    {
+        $matchOnly = new SpanFirst(new SpanTerm(['user' => 'kimchy']));
+        $this->assertSame([
+            'span_first' => [
+                'match' => [
+                    'span_term' => ['user' => 'kimchy'],
+                ],
+            ],
+        ], $matchOnly->toArray());
+
+        $endOnly = new SpanFirst(null, 5);
+        $this->assertSame([
+            'span_first' => [
+                'end' => 5,
+            ],
+        ], $endOnly->toArray());
+    }
+
     #[Group('functional')]
     public function testSpanNearTerm(): void
     {
