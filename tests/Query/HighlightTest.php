@@ -8,6 +8,7 @@ use Elastica\Document;
 use Elastica\JSON;
 use Elastica\Query;
 use Elastica\Query\MatchPhrase;
+use Elastica\Query\MatchQuery;
 use Elastica\Query\QueryString;
 use Elastica\Test\Base as BaseTest;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -104,6 +105,27 @@ class HighlightTest extends BaseTest
             [['fields' => [['title' => new \stdClass()]]], ['fields' => ['body' => new \stdClass()]]],
             '{"fields":[{"title":{}},{"body":{}}]}',
         ];
+        yield 'field map with highlight_query object' => [
+            [
+                ['fields' => ['title' => ['highlight_query' => new MatchQuery('title', 'ruflin')]]],
+                ['fields' => ['body' => new \stdClass()]],
+            ],
+            '{"fields":{"title":{"highlight_query":{"match":{"title":"ruflin"}}},"body":{}}}',
+        ];
+        yield 'field map with empty array option' => [
+            [
+                ['fields' => ['title' => ['pre_tags' => []]]],
+                ['fields' => ['body' => new \stdClass()]],
+            ],
+            '{"fields":{"title":{"pre_tags":[]},"body":{}}}',
+        ];
+        yield 'fields named "0" and "1" with highlight_query' => [
+            [
+                ['fields' => ['0' => ['fragment_size' => 50]]],
+                ['fields' => ['1' => ['highlight_query' => new MatchQuery('1', 'ruflin')]]],
+            ],
+            '{"fields":{"0":{"fragment_size":50},"1":{"highlight_query":{"match":{"1":"ruflin"}}}}}',
+        ];
     }
 
     #[Group('unit')]
@@ -133,5 +155,22 @@ class HighlightTest extends BaseTest
         $highlights = $index->search($query)[0]->getHighlights();
 
         $this->assertEquals(['title' => ['<em>ruflin</em>'], 'body' => ['<em>ruflin</em>']], $highlights);
+    }
+
+    #[Group('functional')]
+    public function testAddHighlightWithHighlightQuerySearch(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocuments([new Document('1', ['title' => 'ruflin', 'body' => 'elastica'])]);
+        $index->refresh();
+
+        $query = (new Query(new QueryString('ruflin')))
+            ->addHighlight(['fields' => ['title' => ['highlight_query' => new MatchQuery('title', 'ruflin')]]])
+            ->addHighlight(['fields' => ['body' => new \stdClass()]])
+        ;
+
+        $highlights = $index->search($query)[0]->getHighlights();
+
+        $this->assertEquals(['title' => ['<em>ruflin</em>']], $highlights);
     }
 }
