@@ -103,7 +103,7 @@ class Settings
 
         $settings = \array_merge($defaults, $settings);
 
-        if (!$setting) {
+        if ('' === $setting) {
             // return all array
             return $settings;
         }
@@ -116,11 +116,11 @@ class Settings
             // translate old dot-notation settings to nested arrays
             $keys = \explode('.', $setting);
             foreach ($keys as $key) {
-                if (isset($settings[$key])) {
-                    $settings = $settings[$key];
-                } else {
+                if (!\is_array($settings) || !isset($settings[$key])) {
                     return null;
                 }
+
+                $settings = $settings[$key];
             }
 
             return $settings;
