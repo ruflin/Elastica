@@ -134,6 +134,6 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
 
     public function offsetUnset($offset): void
     {
-        unset($this->_resultSets[$offset]);
+        unset($this->_resultSets[$offset ?? '']);
     }
 }

@@ -61,6 +61,33 @@ class ResultSetNullOffsetTest extends BaseTest
         $this->assertNull($multiResultSet[$this->nullOffset()]);
     }
 
+    public function testUnsetNullOffset(): void
+    {
+        $resultSet = $this->createResultSet();
+        unset($resultSet[$this->nullOffset()]);
+        $this->assertCount(1, $resultSet);
+
+        $multiResultSet = new MultiResultSet(new Response([]), ['' => $resultSet, 'a' => $resultSet]);
+        unset($multiResultSet[$this->nullOffset()]);
+        $this->assertFalse(isset($multiResultSet['']));
+        $this->assertCount(1, $multiResultSet);
+    }
+
+    public function testResultSetWithEmptyStringKeyHandlesNullOffset(): void
+    {
+        $first = new Result(['_id' => '1']);
+        $replacement = new Result(['_id' => '2']);
+        $resultSet = new ResultSet(new Response([]), new Query(), ['' => $first]);
+
+        $this->assertSame($first, $resultSet[$this->nullOffset()]);
+
+        $resultSet[$this->nullOffset()] = $replacement;
+        $this->assertSame($replacement, $resultSet->getResults()['']);
+
+        unset($resultSet[$this->nullOffset()]);
+        $this->assertCount(0, $resultSet);
+    }
+
     /**
      * Typed as mixed so that static analysis accepts it as an offset.
      */
