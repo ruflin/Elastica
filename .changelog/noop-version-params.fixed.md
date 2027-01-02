@@ -1,1 +1,1 @@
-* Fixed `AbstractUpdateAction::setVersionParams()` copying unassigned version metadata (`_version < 0`, `_seq_no < 0`, `_primary_term <= 0`) from Elasticsearch responses such as `noop` updates.
+* Fixed `AbstractUpdateAction::setVersionParams()` copying unassigned version metadata (`_version < 0`, `_seq_no < 0`, `_primary_term <= 0`) from Elasticsearch responses such as `noop` updates [#2437](https://github.com/ruflin/Elastica/pull/2437).
