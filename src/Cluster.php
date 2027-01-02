@@ -119,7 +119,7 @@ class Cluster
         $data = $this->getState();
 
         foreach ($data['nodes'] as $id => $name) {
-            $nodes[] = new Node($id, $this->getClient());
+            $nodes[] = new Node((string) $id, $this->getClient());
         }
 
         return $nodes;

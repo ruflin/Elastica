@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Elastica\Test\Node;
 
+use Elastica\Client;
+use Elastica\Cluster;
 use Elastica\Node;
 use Elastica\Node\Info as NodeInfo;
+use Elastica\Response;
 use Elastica\Test\Base as BaseTest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -77,6 +80,81 @@ class InfoTest extends BaseTest
         yield 'host name and IPv4' => ['es01.example.com/192.168.1.115:9201', '192.168.1.115', '9201'];
         yield 'IPv6' => ['[::1]:9201', '::1', '9201'];
         yield 'host name and IPv6' => ['es01.example.com/[2001:db8::1]:9201', '2001:db8::1', '9201'];
+        yield 'address without port' => ['es01.example.com', '', ''];
+    }
+
+    #[Group('unit')]
+    public function testGetIpAndPortWhenHttpDisabledKeepsLoadedMetrics(): void
+    {
+        $node = new Node('node-id', $this->_getClient());
+        $info = new class($node) extends NodeInfo {
+            public int $refreshCalls = 0;
+
+            public function __construct(Node $node)
+            {
+                $this->_node = $node;
+                $this->_params = [];
+                $this->_data = ['jvm' => ['version' => '21']];
+            }
+
+            public function refresh(array $params = []): Response
+            {
+                ++$this->refreshCalls;
+                $this->_params = $params;
+                $this->_data = [];
+
+                return new Response([]);
+            }
+        };
+
+        $this->assertSame('', $info->getIp());
+        $this->assertSame('', $info->getPort());
+        $this->assertSame(0, $info->refreshCalls);
+        $this->assertSame(['version' => '21'], $info->get('jvm'));
+    }
+
+    #[Group('unit')]
+    public function testGetIpAndPortRefreshesSubsetAtMostOnceWhenHttpMissing(): void
+    {
+        $node = new Node('node-id', $this->_getClient());
+        $info = new class($node) extends NodeInfo {
+            public int $refreshCalls = 0;
+
+            public function __construct(Node $node)
+            {
+                $this->_node = $node;
+                $this->_params = ['jvm'];
+                $this->_data = ['jvm' => ['version' => '21']];
+            }
+
+            public function refresh(array $params = []): Response
+            {
+                ++$this->refreshCalls;
+                $this->_params = $params;
+
+                return new Response([]);
+            }
+        };
+
+        $this->assertSame('', $info->getIp());
+        $this->assertSame('', $info->getPort());
+        $this->assertSame(1, $info->refreshCalls);
+    }
+
+    #[Group('unit')]
+    public function testClusterGetNodesCastsNumericNodeIdToString(): void
+    {
+        $cluster = new class($this->_getClient()) extends Cluster {
+            public function __construct(Client $client)
+            {
+                $this->_client = $client;
+                $this->_data = ['nodes' => ['0' => ['name' => 'node-0']]];
+            }
+        };
+
+        $nodes = $cluster->getNodes();
+        $this->assertCount(1, $nodes);
+        $this->assertSame('0', $nodes[0]->getId());
     }
 
     #[Group('functional')]
