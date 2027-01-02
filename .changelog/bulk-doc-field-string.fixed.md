@@ -1,1 +1,1 @@
-* Fixed bulk index and create actions sending invalid JSON and dropping all other fields if a document has a field named `doc` with a string value.
+* Fixed bulk index and create actions sending invalid JSON and dropping all other fields if a document has a field named `doc` with a string value [#2422](https://github.com/ruflin/Elastica/pull/2422).
