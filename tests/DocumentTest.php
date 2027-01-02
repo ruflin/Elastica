@@ -305,4 +305,17 @@ class DocumentTest extends BaseTest
         $document->setVersion(3);
         $this->assertFalse($document->isVersionParamFromResponse('version'));
     }
+
+    public function testSetVersionParamsIgnoresUnassignedValues(): void
+    {
+        $document = new Document('1', ['foo' => 'bar'], 'index');
+        $document->setVersionParams(['_version' => 2, '_seq_no' => 0, '_primary_term' => 1]);
+
+        // Elasticsearch returns _version = -1, _seq_no = -2, _primary_term = 0 for an unassigned noop response.
+        $document->setVersionParams(['_version' => -1, '_seq_no' => -2, '_primary_term' => 0, 'result' => 'noop']);
+
+        $this->assertSame(2, $document->getVersion());
+        $this->assertSame(0, $document->getSequenceNumber());
+        $this->assertSame(1, $document->getPrimaryTerm());
+    }
 }

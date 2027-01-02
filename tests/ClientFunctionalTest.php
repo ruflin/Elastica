@@ -920,6 +920,24 @@ class ClientFunctionalTest extends BaseTest
         $this->assertSame(2, $index->getDocument('1')->get('field'));
     }
 
+    public function testSetVersionParamsIgnoresNoopUnassignedResponse(): void
+    {
+        $index = $this->_createIndex();
+
+        $script = new Script('ctx.op = "noop"');
+        $script->setScriptedUpsert(true);
+        $response = $index->getClient()->updateDocument('1', $script, $index->getName());
+
+        // Elasticsearch returns _version = -1, _seq_no = -2, _primary_term = 0 for a scripted_upsert noop on a missing doc
+        $document = new Document('1', ['field' => 1]);
+        $document->setVersionParams($response->getData());
+
+        $this->assertFalse($document->hasVersion());
+        $this->assertFalse($document->hasSequenceNumber());
+        $this->assertFalse($document->hasPrimaryTerm());
+        $this->assertTrue($index->addDocument($document)->isOk());
+    }
+
     /**
      * Elasticsearch rejects `if_seq_no` next to an upsert or `retry_on_conflict`.
      *

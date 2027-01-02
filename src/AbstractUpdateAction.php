@@ -84,17 +84,18 @@ class AbstractUpdateAction extends Param
      */
     public function setVersionParams(array $responseData): self
     {
-        if (isset($responseData['_version'])) {
+        // Elasticsearch uses negative values for unassigned `_version`/`_seq_no` and 0 for `_primary_term` (e.g. noop).
+        if (isset($responseData['_version']) && $responseData['_version'] >= 0) {
             $this->setVersion($responseData['_version']);
             $this->_responseVersionParams['version'] = $this->getVersion();
         }
 
-        if (isset($responseData['_seq_no'])) {
+        if (isset($responseData['_seq_no']) && $responseData['_seq_no'] >= 0) {
             $this->setSequenceNumber($responseData['_seq_no']);
             $this->_responseVersionParams['if_seq_no'] = $this->getSequenceNumber();
         }
 
-        if (isset($responseData['_primary_term'])) {
+        if (isset($responseData['_primary_term']) && $responseData['_primary_term'] > 0) {
             $this->setPrimaryTerm($responseData['_primary_term']);
             $this->_responseVersionParams['if_primary_term'] = $this->getPrimaryTerm();
         }
