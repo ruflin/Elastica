@@ -1328,4 +1328,30 @@ class IndexTest extends BaseTest
         $this->assertSame(['0'], $index->getAliases());
         $this->assertTrue($index->hasAlias('0'));
     }
+
+    #[Group('functional')]
+    public function testAddDocumentWithCreateOpTypeDropsResponseVersionParams(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['title' => 'first']));
+
+        // A fetched document carries response _version/_seq_no/_primary_term, which ES rejects on create
+        $doc = $index->getDocument('1');
+        $doc->setId('2');
+        $doc->setOpType(Document::OP_TYPE_CREATE);
+
+        $this->assertTrue($index->addDocument($doc)->isOk());
+        $this->assertSame(['title' => 'first'], $index->getDocument('2')->getData());
+
+        // User-set concurrency control on create is still sent so Elasticsearch reports it
+        $userDoc = new Document('3', ['title' => 'third']);
+        $userDoc->setOpType(Document::OP_TYPE_CREATE);
+        $userDoc->setSequenceNumber(0);
+        $userDoc->setPrimaryTerm(1);
+
+        $this->expectException(ClientResponseException::class);
+        $this->expectExceptionCode(400);
+
+        $index->addDocument($userDoc);
+    }
 }
