@@ -1,0 +1,1 @@
+* Fixed numeric index and alias names returned by Elasticsearch, such as `0`, being turned into integers: `Cluster\Health::getIndices()` and `Status::getIndicesWithAlias()` threw a `TypeError`, `Cluster::getIndexNames()` and `Index::getAliases()` returned integers and `Index::hasAlias()` returned `false` [#2421](https://github.com/ruflin/Elastica/pull/2421).
