@@ -754,7 +754,7 @@ class Client implements ClientInterface
         }
 
         // The other keys are serialized the same way the transport does it for an array body
-        $rest = JsonSerializer::serialize(\array_diff_key($requestData, $jsonStrings));
+        $rest = JsonSerializer::serialize(\array_diff_key($requestData, $jsonStrings), ['remove_null' => false]);
         if ('{}' !== $rest) {
             $parts[] = \substr($rest, 1, -1);
         }
