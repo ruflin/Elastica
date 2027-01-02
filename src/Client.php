@@ -352,13 +352,13 @@ class Client implements ClientInterface
             $requestData['upsert'] = ($requestData['upsert'] ?? null) ?: new \stdClass();
         }
 
-        if ($data instanceof AbstractScript || $data instanceof Document) {
-            $options += $this->_getUpdateConcurrencyControlOptions($data, $requestData, $options);
+        // Merge a positive retry_on_conflict before checking concurrency control; 0 disables the config default
+        if ($data instanceof AbstractScript && $data->hasRetryOnConflict() && $data->getRetryOnConflict() > 0) {
+            $options += ['retry_on_conflict' => $data->getRetryOnConflict()];
         }
 
-        // Scripts have no other options sent here, but their own value has to win over the config default
-        if ($data instanceof AbstractScript && $data->hasRetryOnConflict()) {
-            $options += ['retry_on_conflict' => $data->getRetryOnConflict()];
+        if ($data instanceof AbstractScript || $data instanceof Document) {
+            $options += $this->_getUpdateConcurrencyControlOptions($data, $requestData, $options);
         }
 
         $options += $this->_getDefaultRetryOnConflict($data, $options);
