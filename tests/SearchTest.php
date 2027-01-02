@@ -594,6 +594,23 @@ class SearchTest extends BaseTest
     }
 
     #[Group('functional')]
+    public function testCountIgnoresQueryBodyFrom(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['foo' => 'bar']));
+        $index->refresh();
+
+        $query = (new Query())->setFrom(10001);
+        $search = (new Search($index->getClient()))
+            ->addIndex($index)
+            ->setQuery($query)
+        ;
+
+        $this->assertSame(1, $search->count());
+        $this->assertSame(10001, $query->getParam('from'));
+    }
+
+    #[Group('functional')]
     public function testCountRequestGet(): void
     {
         $client = $this->_getClient();
