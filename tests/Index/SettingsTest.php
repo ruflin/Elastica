@@ -33,6 +33,8 @@ class SettingsTest extends BaseTest
         $this->assertNotNull($settings->get('number_of_shards'));
         $this->assertNull($settings->get('max_result_window'));
         $this->assertNull($settings->get('kjqwerjlqwer'));
+        $this->assertNull($settings->get('number_of_shards.0'));
+        $this->assertNull($settings->get('0'));
 
         $index->delete();
     }
