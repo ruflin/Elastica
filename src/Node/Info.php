@@ -93,33 +93,33 @@ class Info
     }
 
     /**
-     * Return port of the node.
+     * Return the HTTP port of the node.
      *
      * @return string Returns Node port
      */
     public function getPort(): string
     {
-        // Returns string in format: inet[/192.168.1.115:9201]
-        $data = $this->get('http_address');
-        $data = \substr($data, 6, -1);
-        $data = \explode(':', $data);
+        $address = $this->getPublishAddress();
 
-        return $data[1];
+        return \substr($address, \strrpos($address, ':') + 1);
     }
 
     /**
-     * Return IP of the node.
+     * Return the HTTP IP of the node.
      *
-     * @return string Returns Node ip address
+     * @return string Returns Node ip address, IPv6 addresses without brackets
      */
     public function getIp(): string
     {
-        // Returns string in format: inet[/192.168.1.115:9201]
-        $data = $this->get('http_address');
-        $data = \substr($data, 6, -1);
-        $data = \explode(':', $data);
+        $address = $this->getPublishAddress();
 
-        return $data[0];
+        // The host name is only part of the address if it differs from the IP: es01/192.168.1.115:9200
+        $slash = \strrpos($address, '/');
+        if (false !== $slash) {
+            $address = \substr($address, $slash + 1);
+        }
+
+        return \trim(\substr($address, 0, \strrpos($address, ':')), '[]');
     }
 
     /**
@@ -231,5 +231,18 @@ class Info
         $this->getNode()->setId($this->getId());
 
         return $this->_response;
+    }
+
+    /**
+     * Returns the HTTP publish address in the format [host/]ip:port, IPv6 addresses are in brackets.
+     */
+    private function getPublishAddress(): string
+    {
+        if (null === $this->get('http', 'publish_address')) {
+            // HTTP data was not retrieved when refresh() was called last. Get it now.
+            $this->refresh([...$this->_params, 'http']);
+        }
+
+        return $this->get('http', 'publish_address');
     }
 }

@@ -7,6 +7,7 @@ namespace Elastica\Test\Node;
 use Elastica\Node;
 use Elastica\Node\Info as NodeInfo;
 use Elastica\Test\Base as BaseTest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -51,6 +52,52 @@ class InfoTest extends BaseTest
         } else {
             $this->assertTrue($info->hasPlugin('ingest-attachment'));
         }
+    }
+
+    #[Group('unit')]
+    #[DataProvider('publishAddressProvider')]
+    public function testGetIpAndPort(string $publishAddress, string $ip, string $port): void
+    {
+        $node = new Node('node-id', $this->_getClient());
+        $info = new class($node, $publishAddress) extends NodeInfo {
+            public function __construct(Node $node, string $publishAddress)
+            {
+                $this->_node = $node;
+                $this->_data = ['http' => ['publish_address' => $publishAddress]];
+            }
+        };
+
+        $this->assertSame($ip, $info->getIp());
+        $this->assertSame($port, $info->getPort());
+    }
+
+    public static function publishAddressProvider(): iterable
+    {
+        yield 'IPv4' => ['192.168.1.115:9201', '192.168.1.115', '9201'];
+        yield 'host name and IPv4' => ['es01.example.com/192.168.1.115:9201', '192.168.1.115', '9201'];
+        yield 'IPv6' => ['[::1]:9201', '::1', '9201'];
+        yield 'host name and IPv6' => ['es01.example.com/[2001:db8::1]:9201', '2001:db8::1', '9201'];
+    }
+
+    #[Group('functional')]
+    public function testGetIpAndPortOfCluster(): void
+    {
+        $info = $this->_getClient()->getCluster()->getNodes()[0]->getInfo();
+
+        $this->assertNotFalse(\filter_var($info->getIp(), \FILTER_VALIDATE_IP));
+        $this->assertSame('9200', $info->getPort());
+    }
+
+    #[Group('functional')]
+    public function testGetIpAndPortWhenHttpInfoWasNotLoaded(): void
+    {
+        $node = $this->_getClient()->getCluster()->getNodes()[0];
+        $info = new NodeInfo($node, ['jvm']);
+
+        $this->assertNotFalse(\filter_var($info->getIp(), \FILTER_VALIDATE_IP));
+        $this->assertSame('9200', $info->getPort());
+        // The previously requested information is still there
+        $this->assertNotNull($info->get('jvm'));
     }
 
     #[Group('functional')]
