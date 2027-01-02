@@ -45,7 +45,7 @@ class Pipeline extends Param
             throw new InvalidException('You should set a valid pipeline id');
         }
 
-        if (empty($this->_params['description'])) {
+        if (!isset($this->_params['description']) || '' === $this->_params['description']) {
             throw new InvalidException('You should set a valid processor description.');
         }
 
