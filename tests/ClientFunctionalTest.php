@@ -995,7 +995,25 @@ class ClientFunctionalTest extends BaseTest
         yield 'document value wins' => [$document()->setRetryOnConflict(3), [], 5, '3'];
         yield 'script value wins' => [$script()->setRetryOnConflict(3), [], 5, '3'];
         yield 'document value 0 disables the config' => [$document()->setRetryOnConflict(0), [], 5, null];
+        yield 'script value 0 disables the config' => [$script()->setRetryOnConflict(0), [], 5, null];
         yield 'not added next to concurrency control' => [$document(), ['if_seq_no' => 0, 'if_primary_term' => 1], 5, null];
+    }
+
+    public function testUpdateScriptWithResponseConcurrencyControlAndRetryOnConflict(): void
+    {
+        $index = $this->_createIndex();
+        $addResponse = $index->addDocument(new Document('1', ['field' => 'first']));
+
+        $script = new Script('ctx._source.field = "updated"');
+        $script->setVersionParams($addResponse->getData());
+        $script->setRetryOnConflict(3);
+
+        $client = $index->getClient();
+        $this->assertTrue($client->updateDocument('1', $script, $index->getName())->isOk());
+
+        \parse_str($client->getLastRequest()->getUri()->getQuery(), $query);
+        $this->assertSame(['retry_on_conflict' => '3'], $query);
+        $this->assertSame('updated', $index->getDocument('1')->get('field'));
     }
 
     public function testUpdateFetchedDocumentWithRetryOnConflictConfig(): void
