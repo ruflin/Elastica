@@ -31,6 +31,8 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
 
     protected Response $_response;
 
+    private bool $_currentUnset = false;
+
     /**
      * @param BaseResultSet[] $resultSets
      */
@@ -86,6 +88,13 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
 
     public function next(): void
     {
+        if ($this->_currentUnset) {
+            $this->_currentUnset = false;
+
+            return;
+        }
+
+        \next($this->_resultSets);
         ++$this->_position;
     }
 
@@ -94,17 +103,19 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
      */
     public function key(): int|string|null
     {
-        return \array_keys($this->_resultSets)[$this->_position] ?? null;
+        return \key($this->_resultSets);
     }
 
     public function valid(): bool
     {
-        return null !== $this->key();
+        return null !== \key($this->_resultSets);
     }
 
     public function rewind(): void
     {
+        \reset($this->_resultSets);
         $this->_position = 0;
+        $this->_currentUnset = false;
     }
 
     public function count(): int
@@ -134,6 +145,11 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
 
     public function offsetUnset($offset): void
     {
+        $before = \key($this->_resultSets);
         unset($this->_resultSets[$offset]);
+
+        if (null !== $before && \key($this->_resultSets) !== $before) {
+            $this->_currentUnset = true;
+        }
     }
 }
