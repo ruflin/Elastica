@@ -899,23 +899,24 @@ class Index implements SearchableInterface
         $options = [];
         $versionType = $doc->hasParam('version_type') ? $doc->getParam('version_type') : null;
         $isInternal = 'internal' === ($versionType ?? 'internal');
+        $isCreate = $doc->hasOpType() && Document::OP_TYPE_CREATE === $doc->getOpType();
 
         if (null !== $versionType) {
             $options['version_type'] = $versionType;
         }
 
-        if ($doc->hasVersion() && !($isInternal && $doc->isVersionParamFromResponse('version'))) {
+        if ($doc->hasVersion() && !(($isInternal || $isCreate) && $doc->isVersionParamFromResponse('version'))) {
             $options['version'] = $doc->getVersion();
         }
 
-        if (!$isInternal && $doc->isVersionParamFromResponse('if_seq_no') && $doc->isVersionParamFromResponse('if_primary_term')) {
+        if (($isCreate || !$isInternal) && $doc->isVersionParamFromResponse('if_seq_no') && $doc->isVersionParamFromResponse('if_primary_term')) {
             return $options;
         }
 
-        if ($doc->hasSequenceNumber()) {
+        if ($doc->hasSequenceNumber() && !($isCreate && $doc->isVersionParamFromResponse('if_seq_no'))) {
             $options['if_seq_no'] = $doc->getSequenceNumber();
         }
-        if ($doc->hasPrimaryTerm()) {
+        if ($doc->hasPrimaryTerm() && !($isCreate && $doc->isVersionParamFromResponse('if_primary_term'))) {
             $options['if_primary_term'] = $doc->getPrimaryTerm();
         }
 
