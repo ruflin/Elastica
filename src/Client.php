@@ -343,6 +343,12 @@ class Client implements ClientInterface
             }
         }
 
+        // Without an upsert Elasticsearch does not run the script on a missing document, and it has to be an object
+        if ($data instanceof AbstractScript && $data->getScriptedUpsert()) {
+            $requestData['scripted_upsert'] = true;
+            $requestData['upsert'] = ($requestData['upsert'] ?? null) ?: new \stdClass();
+        }
+
         if ($data instanceof AbstractScript || $data instanceof Document) {
             $options += $this->_getUpdateConcurrencyControlOptions($data, $requestData, $options);
         }
