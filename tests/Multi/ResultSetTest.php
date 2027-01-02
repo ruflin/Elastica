@@ -55,6 +55,42 @@ class ResultSetTest extends BaseTest
         $this->assertSame([1 => $second], \iterator_to_array($multiResultSet));
     }
 
+    public function testUnsetDuringIterationVisitsEveryResultSet(): void
+    {
+        $a = $this->createResultSet();
+        $b = $this->createResultSet();
+        $c = $this->createResultSet();
+        $d = $this->createResultSet();
+        $multiResultSet = new ResultSet(new Response([]), ['a' => $a, 'b' => $b, 'c' => $c, 'd' => $d]);
+
+        $visited = [];
+        foreach ($multiResultSet as $key => $resultSet) {
+            $visited[$key] = $resultSet;
+            unset($multiResultSet[$key]);
+        }
+
+        $this->assertSame(['a' => $a, 'b' => $b, 'c' => $c, 'd' => $d], $visited);
+        $this->assertCount(0, $multiResultSet);
+    }
+
+    public function testUnsetLaterElementDuringIteration(): void
+    {
+        $a = $this->createResultSet();
+        $b = $this->createResultSet();
+        $c = $this->createResultSet();
+        $multiResultSet = new ResultSet(new Response([]), ['a' => $a, 'b' => $b, 'c' => $c]);
+
+        $visited = [];
+        foreach ($multiResultSet as $key => $resultSet) {
+            $visited[$key] = $resultSet;
+            if ('a' === $key) {
+                unset($multiResultSet['b']);
+            }
+        }
+
+        $this->assertSame(['a' => $a, 'c' => $c], $visited);
+    }
+
     public function testExhaustedIterator(): void
     {
         // The '' key must not be returned for the null key of an exhausted iterator
