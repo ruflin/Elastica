@@ -55,7 +55,7 @@ class Action
             $source = $this->getSource();
             if (\is_string($source)) {
                 $string .= $source;
-            } elseif (\is_array($source) && \array_key_exists('doc', $source) && \is_string($source['doc'])) {
+            } elseif (self::OP_TYPE_UPDATE === $this->_opType && \is_string($source['doc'] ?? null)) {
                 if (isset($source['doc_as_upsert'])) {
                     $docAsUpsert = ', "doc_as_upsert": '.($source['doc_as_upsert'] ? 'true' : 'false');
                 } else {
