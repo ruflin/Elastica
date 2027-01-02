@@ -309,7 +309,7 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
     public function offsetGet($offset): Result
     {
         if ($this->offsetExists($offset)) {
-            return $this->_results[$offset];
+            return $this->_results[$offset ?? ''];
         }
 
         throw new InvalidException('Offset does not exist.');
@@ -335,7 +335,7 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
             throw new InvalidException('Offset does not exist.');
         }
 
-        $this->_results[$offset] = $value;
+        $this->_results[$offset ?? ''] = $value;
     }
 
     /**
@@ -347,6 +347,6 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     public function offsetUnset($offset): void
     {
-        unset($this->_results[$offset]);
+        unset($this->_results[$offset ?? '']);
     }
 }

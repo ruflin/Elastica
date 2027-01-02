@@ -1,0 +1,1 @@
+* Fixed remaining PHP 8.5 "Using null as an array offset is deprecated" notices in `ResultSet::offsetUnset()`, `ResultSet::offsetGet()`, `ResultSet::offsetSet()`, and `Multi\ResultSet::offsetUnset()`.
