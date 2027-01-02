@@ -332,6 +332,14 @@ class MoreLikeThisTest extends BaseTest
         yield 'raw document with an ID' => [['_index' => 'index', '_id' => '1'], ['_index' => 'index', '_id' => '1']];
         yield 'raw document with a doc' => [['_index' => 'index', 'doc' => ['foo' => 'bar']], ['_index' => 'index', 'doc' => ['foo' => 'bar']]];
         yield 'raw document with a source' => [['_index' => 'index', '_source' => ['foo' => 'bar']], ['_index' => 'index', 'doc' => ['foo' => 'bar']]];
+        yield 'raw document with options' => [
+            ['_index' => 'index', '_id' => '1', 'fields' => ['title']],
+            ['_index' => 'index', '_id' => '1', 'fields' => ['title']],
+        ];
+        yield 'list containing raw document with a source' => [
+            [['_index' => 'index', '_source' => ['foo' => 'bar']]],
+            [['_index' => 'index', 'doc' => ['foo' => 'bar']]],
+        ];
     }
 
     #[Group('unit')]
@@ -535,11 +543,85 @@ class MoreLikeThisTest extends BaseTest
     {
         $expected = '{"more_like_this":{"like":{"_index":"index","doc":{}}}}';
 
-        foreach ([['_index' => 'index', '_source' => []], new Document(null, [], 'index')] as $like) {
+        foreach ([
+            ['_index' => 'index', '_source' => []],
+            ['_index' => 'index', 'doc' => []],
+            new Document(null, [], 'index'),
+        ] as $like) {
             $query = (new MoreLikeThis())->setLike($like);
 
             $this->assertSame($expected, \json_encode($query->toArray(), \JSON_THROW_ON_ERROR));
         }
+    }
+
+    #[Group('unit')]
+    public function testToArrayForFieldZeroDocument(): void
+    {
+        $expected = '{"more_like_this":{"like":{"_index":"index","doc":{"0":"batman"}}}}';
+
+        foreach ([
+            new Document(null, ['0' => 'batman'], 'index'),
+            ['_index' => 'index', '_source' => ['0' => 'batman']],
+            ['_index' => 'index', 'doc' => ['0' => 'batman']],
+        ] as $like) {
+            $query = (new MoreLikeThis())->setLike($like);
+
+            $this->assertSame($expected, \json_encode($query->toArray(), \JSON_THROW_ON_ERROR));
+        }
+
+        $listQuery = (new MoreLikeThis())->setUnlike([
+            new Document(null, ['0' => 'batman'], 'index'),
+            ['_index' => 'index', 'doc' => ['0' => 'batman']],
+        ]);
+
+        $this->assertSame(
+            '{"more_like_this":{"unlike":[{"_index":"index","doc":{"0":"batman"}},{"_index":"index","doc":{"0":"batman"}}]}}',
+            \json_encode($listQuery->toArray(), \JSON_THROW_ON_ERROR)
+        );
+    }
+
+    #[Group('functional')]
+    public function testSearchByRawSearchHit(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocuments([
+            new Document('1', ['title' => 'batman returns']),
+            new Document('2', ['title' => 'batman returns']),
+        ]);
+        $index->refresh();
+
+        $hit = $index->search('_id:1')->getResponse()->getData()['hits']['hits'][0];
+        $this->assertArrayHasKey('_source', $hit);
+
+        $query = (new MoreLikeThis())
+            ->setFields(['title'])
+            ->setMinTermFrequency(1)
+            ->setMinDocFrequency(1)
+        ;
+
+        foreach ([$hit, [$hit]] as $like) {
+            $results = $index->search($query->setLike($like));
+
+            $this->assertSame(1, $results->count());
+            $this->assertSame('2', $results[0]->getId());
+        }
+    }
+
+    #[Group('functional')]
+    public function testSearchByFieldZeroDocument(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['0' => 'batman']));
+        $index->refresh();
+
+        $query = (new MoreLikeThis())
+            ->setFields(['0'])
+            ->setMinTermFrequency(1)
+            ->setMinDocFrequency(1)
+            ->setLike(new Document(null, ['0' => 'batman'], $index->getName()))
+        ;
+
+        $this->assertSame(1, $index->search($query)->count());
     }
 
     #[Group('functional')]

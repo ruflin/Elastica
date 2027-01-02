@@ -6,6 +6,7 @@ namespace Elastica\Query;
 
 use Elastica\Document;
 use Elastica\Exception\InvalidException;
+use Elastica\Util;
 
 /**
  * More Like This query.
@@ -183,14 +184,19 @@ class MoreLikeThis extends AbstractQuery
             $value = $this->_params[$name] ?? null;
 
             if (\is_array($value) && \array_is_list($value)) {
-                // Text and raw DSL entries in a list are sent as provided
                 foreach ($value as $key => $item) {
-                    if ($item instanceof Document) {
-                        $array['more_like_this'][$name][$key] = $this->normalizeLikeDocument($array['more_like_this'][$name][$key]);
+                    if ($item instanceof Document || \is_array($item)) {
+                        $array['more_like_this'][$name][$key] = $this->normalizeLikeDocument(
+                            $array['more_like_this'][$name][$key],
+                            $item instanceof Document
+                        );
                     }
                 }
             } elseif (\is_array($value) || $value instanceof Document) {
-                $array['more_like_this'][$name] = $this->normalizeLikeDocument($array['more_like_this'][$name]);
+                $array['more_like_this'][$name] = $this->normalizeLikeDocument(
+                    $array['more_like_this'][$name],
+                    $value instanceof Document
+                );
             }
         }
 
@@ -208,7 +214,7 @@ class MoreLikeThis extends AbstractQuery
         }
     }
 
-    private function normalizeLikeDocument(array $document): array
+    private function normalizeLikeDocument(array $document, bool $fromDocument): array
     {
         // Without an index, Elasticsearch falls back to the searched index
         if ('' === ($document['_index'] ?? null)) {
@@ -218,12 +224,20 @@ class MoreLikeThis extends AbstractQuery
         // If _id is provided, perform MLT on an existing document from the index
         // If _source is provided, perform MLT on a document provided as an input
         if ('' !== (string) ($document['_id'] ?? '')) {
-            return \array_intersect_key($document, ['_index' => 1, '_id' => 1, 'routing' => 1]);
+            $allowed = ['_index' => 1, '_id' => 1, 'routing' => 1];
+            if (!$fromDocument) {
+                // Raw documents can have more options. Other keys, like the _source and _score of a search hit, are rejected
+                $allowed += ['fields' => 1, 'per_field_analyzer' => 1, 'version' => 1, 'version_type' => 1];
+            }
+
+            return \array_intersect_key($document, $allowed);
         }
         if (isset($document['_source'])) {
-            // An empty source has to be encoded as a JSON object, not as a list
-            $document['doc'] = [] === $document['_source'] ? new \stdClass() : $document['_source'];
+            // An empty source or one keyed only by field "0" has to be encoded as a JSON object, not as a list
+            $document['doc'] = [] === $document['_source'] ? new \stdClass() : Util::listToObject($document['_source']);
             unset($document['_id'], $document['_source'], $document['if_seq_no'], $document['if_primary_term']);
+        } elseif (isset($document['doc'])) {
+            $document['doc'] = [] === $document['doc'] ? new \stdClass() : Util::listToObject($document['doc']);
         }
 
         return $document;
