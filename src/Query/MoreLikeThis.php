@@ -224,9 +224,13 @@ class MoreLikeThis extends AbstractQuery
         // If _id is provided, perform MLT on an existing document from the index
         // If _source is provided, perform MLT on a document provided as an input
         if ('' !== (string) ($document['_id'] ?? '')) {
-            return $fromDocument
-                ? \array_intersect_key($document, ['_index' => 1, '_id' => 1, 'routing' => 1])
-                : $document;
+            $allowed = ['_index' => 1, '_id' => 1, 'routing' => 1];
+            if (!$fromDocument) {
+                // Raw documents can have more options. Other keys, like the _source and _score of a search hit, are rejected
+                $allowed += ['fields' => 1, 'per_field_analyzer' => 1, 'version' => 1, 'version_type' => 1];
+            }
+
+            return \array_intersect_key($document, $allowed);
         }
         if (isset($document['_source'])) {
             // An empty source or one keyed only by field "0" has to be encoded as a JSON object, not as a list

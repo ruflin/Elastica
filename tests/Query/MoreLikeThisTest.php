@@ -581,6 +581,33 @@ class MoreLikeThisTest extends BaseTest
     }
 
     #[Group('functional')]
+    public function testSearchByRawSearchHit(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocuments([
+            new Document('1', ['title' => 'batman returns']),
+            new Document('2', ['title' => 'batman returns']),
+        ]);
+        $index->refresh();
+
+        $hit = $index->search('_id:1')->getResponse()->getData()['hits']['hits'][0];
+        $this->assertArrayHasKey('_source', $hit);
+
+        $query = (new MoreLikeThis())
+            ->setFields(['title'])
+            ->setMinTermFrequency(1)
+            ->setMinDocFrequency(1)
+        ;
+
+        foreach ([$hit, [$hit]] as $like) {
+            $results = $index->search($query->setLike($like));
+
+            $this->assertSame(1, $results->count());
+            $this->assertSame('2', $results[0]->getId());
+        }
+    }
+
+    #[Group('functional')]
     public function testSearchByFieldZeroDocument(): void
     {
         $index = $this->_createIndex();
