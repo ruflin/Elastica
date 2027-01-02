@@ -111,7 +111,7 @@ class Status
         }
         $indices = [];
         foreach ($response->asArray() as $name => $unused) {
-            $indices[] = new Index($this->_client, $name);
+            $indices[] = new Index($this->_client, (string) $name);
         }
 
         return $indices;

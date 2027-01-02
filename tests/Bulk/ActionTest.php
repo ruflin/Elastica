@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Elastica\Test\Bulk;
 
+use Elastica\Bulk;
 use Elastica\Bulk\Action;
+use Elastica\Document;
 use Elastica\Index;
 use Elastica\Test\Base as BaseTest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -50,5 +53,34 @@ class ActionTest extends BaseTest
         $this->assertTrue($action->hasSource());
         $this->assertFalse(Action::isValidOpType('foo'));
         $this->assertTrue(Action::isValidOpType('delete'));
+    }
+
+    #[Group('unit')]
+    #[DataProvider('provideIndexingOpTypes')]
+    public function testDocFieldWithStringValueIsNotInsertedAsJson(string $opType): void
+    {
+        $action = new Action($opType, [], ['doc' => 'hello', 'x' => 1]);
+
+        $this->assertSame('{"'.$opType.'":{}}'."\n".'{"doc":"hello","x":1}'."\n", (string) $action);
+    }
+
+    #[Group('functional')]
+    #[DataProvider('provideIndexingOpTypes')]
+    public function testAddDocumentWithDocFieldWithStringValue(string $opType): void
+    {
+        $index = $this->_createIndex();
+
+        $bulk = new Bulk($index->getClient());
+        $bulk->setIndex($index);
+        $bulk->addDocument(new Document('1', ['doc' => 'hello', 'x' => 1]), $opType);
+        $bulk->send();
+
+        $this->assertSame(['doc' => 'hello', 'x' => 1], $index->getDocument('1')->getData());
+    }
+
+    public static function provideIndexingOpTypes(): iterable
+    {
+        yield 'index' => [Action::OP_TYPE_INDEX];
+        yield 'create' => [Action::OP_TYPE_CREATE];
     }
 }

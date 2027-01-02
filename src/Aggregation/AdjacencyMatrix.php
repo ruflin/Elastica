@@ -18,6 +18,17 @@ class AdjacencyMatrix extends AbstractAggregation
         return $this->addParam('filters', $filter, $name);
     }
 
+    public function toArray(): array
+    {
+        $array = parent::toArray();
+
+        if (isset($array['adjacency_matrix']['filters'])) {
+            $array['adjacency_matrix']['filters'] = $this->_keyedByName($array['adjacency_matrix']['filters']);
+        }
+
+        return $array;
+    }
+
     /**
      * @return $this
      */

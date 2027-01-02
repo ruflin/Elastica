@@ -16,7 +16,17 @@ class BucketSort extends AbstractAggregation implements GapPolicyInterface
             throw new InvalidException('Either the sort param, the size param or the from param should be set');
         }
 
-        return parent::toArray();
+        $array = parent::toArray();
+
+        // Each sort entry is keyed by aggregation name.
+        if (isset($array['bucket_sort']['sort'])) {
+            $array['bucket_sort']['sort'] = \array_map(
+                fn ($sort) => \is_array($sort) ? $this->_keyedByName($sort) : $sort,
+                $array['bucket_sort']['sort']
+            );
+        }
+
+        return $array;
     }
 
     /**

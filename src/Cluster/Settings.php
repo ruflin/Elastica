@@ -52,11 +52,10 @@ class Settings
      */
     public function getPersistent(string $setting = '')
     {
-        $data = $this->get();
-        $settings = $data['persistent'];
+        $settings = $this->get()['persistent'];
 
         if ('' !== $setting) {
-            return $settings[$setting] ?? null;
+            return $this->_findSetting($settings, $setting);
         }
 
         return $settings;
@@ -73,29 +72,10 @@ class Settings
      */
     public function getTransient(string $setting = '')
     {
-        $data = $this->get();
-        $settings = $data['transient'];
+        $settings = $this->get()['transient'];
 
         if ('' !== $setting) {
-            if (isset($settings[$setting])) {
-                return $settings[$setting];
-            }
-
-            if (\str_contains($setting, '.')) {
-                // convert dot notation to nested arrays
-                $keys = \explode('.', $setting);
-                foreach ($keys as $key) {
-                    if (isset($settings[$key])) {
-                        $settings = $settings[$key];
-                    } else {
-                        return null;
-                    }
-                }
-
-                return $settings;
-            }
-
-            return null;
+            return $this->_findSetting($settings, $setting);
         }
 
         return $settings;
@@ -165,5 +145,27 @@ class Settings
     public function getClient(): Client
     {
         return $this->_client;
+    }
+
+    /**
+     * Looks up a setting by its name, resolving dot notation against the nested arrays.
+     *
+     * @return array|string|null
+     */
+    private function _findSetting(array $settings, string $setting)
+    {
+        if (isset($settings[$setting])) {
+            return $settings[$setting];
+        }
+
+        foreach (\explode('.', $setting) as $key) {
+            if (!\is_array($settings) || !isset($settings[$key])) {
+                return null;
+            }
+
+            $settings = $settings[$key];
+        }
+
+        return $settings;
     }
 }

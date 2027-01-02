@@ -95,4 +95,18 @@ class StatusTest extends BaseTest
             $indicesWithAlias
         ));
     }
+
+    #[Group('functional')]
+    public function testGetIndicesWithAliasWithNumericIndexName(): void
+    {
+        $client = $this->_getClient();
+        $index = $client->getIndex('0');
+        $index->create([], ['recreate' => true]);
+        $index->addAlias('test-alias');
+
+        $indices = (new Status($client))->getIndicesWithAlias('test-alias');
+
+        $this->assertCount(1, $indices);
+        $this->assertSame('0', $indices[0]->getName());
+    }
 }

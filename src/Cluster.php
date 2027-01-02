@@ -79,7 +79,7 @@ class Cluster
      */
     public function getIndexNames(): array
     {
-        return \array_keys($this->_data['metadata']['indices']);
+        return \array_map('strval', \array_keys($this->_data['metadata']['indices']));
     }
 
     /**
