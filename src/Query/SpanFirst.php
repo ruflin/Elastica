@@ -24,7 +24,7 @@ class SpanFirst extends AbstractSpanQuery
             $this->setMatch($match);
         }
 
-        if (null !== $match) {
+        if (null !== $end) {
             $this->setEnd($end);
         }
     }
