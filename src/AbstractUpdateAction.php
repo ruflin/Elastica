@@ -531,4 +531,18 @@ class AbstractUpdateAction extends Param
             \ARRAY_FILTER_USE_BOTH
         );
     }
+
+    public function setParam($key, $value)
+    {
+        unset($this->_responseVersionParams[$key]);
+
+        return parent::setParam($key, $value);
+    }
+
+    public function setParams(array $params)
+    {
+        $this->_responseVersionParams = [];
+
+        return parent::setParams($params);
+    }
 }
