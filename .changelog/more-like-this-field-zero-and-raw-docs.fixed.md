@@ -1,0 +1,1 @@
+* Fixed `Query\MoreLikeThis` serializing documents with only a field `"0"` (or a raw empty `doc`) as JSON lists, stripping options like `fields` on single raw documents, and skipping `_source` normalization for raw documents inside lists.
