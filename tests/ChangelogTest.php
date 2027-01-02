@@ -170,6 +170,38 @@ class ChangelogTest extends Base
         $this->assertScriptFails('9.1.0', 'already has a section for 9.1.0');
     }
 
+    public function testPreReleaseVersionWithHyphenIsAccepted(): void
+    {
+        $this->addFragment('a.added.md', '* Entry '.self::LINK."\n");
+
+        [$exitCode, $output] = $this->runScript('9.2.0-rc-1');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString('## [9.2.0-rc-1](https://github.com/ruflin/Elastica/compare/9.1.0...9.2.0-rc-1)', (string) \file_get_contents($this->root.'/CHANGELOG.md'));
+    }
+
+    public function testCrlfChangelogIsHandled(): void
+    {
+        \file_put_contents($this->root.'/CHANGELOG.md', \str_replace("\n", "\r\n", self::CHANGELOG));
+        $this->addFragment('a.added.md', '* Entry '.self::LINK."\n");
+
+        [$exitCode, $output] = $this->runScript('9.2.0');
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString("## [9.2.0](https://github.com/ruflin/Elastica/compare/9.1.0...9.2.0)\n", (string) \file_get_contents($this->root.'/CHANGELOG.md'));
+    }
+
+    public function testCheckRejectsUnknownHeadingInChangelog(): void
+    {
+        $changelog = \str_replace('### Fixed', '### Unknown', self::CHANGELOG);
+        \file_put_contents($this->root.'/CHANGELOG.md', $changelog);
+
+        [$exitCode, $output] = $this->runScript('--check');
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('unknown heading "Unknown"', $output);
+    }
+
     private function addFragment(string $name, string $content): void
     {
         \file_put_contents($this->root.'/.changelog/'.$name, $content);
