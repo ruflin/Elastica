@@ -23,6 +23,14 @@ class IndexDocument extends AbstractDocument
         return $this;
     }
 
+    /**
+     * A document without any fields is still a document: index and create need a source line for it.
+     */
+    public function hasSource(): bool
+    {
+        return [] === $this->_source || parent::hasSource();
+    }
+
     protected function _getMetadata(AbstractUpdateAction $action): array
     {
         $metadata = $action->getOptions([

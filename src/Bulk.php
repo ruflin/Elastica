@@ -221,7 +221,10 @@ class Bulk
                     }
                     $action = new Action($opType, $metadata);
                 } elseif (isset($action)) {
-                    $action->setSource($row);
+                    // An empty document has to be sent as `{}`, setSource() would drop an empty array.
+                    $isEmptyDocument = [] === $row
+                        && \in_array($action->getOpType(), [Action::OP_TYPE_INDEX, Action::OP_TYPE_CREATE], true);
+                    $action->setSource($isEmptyDocument ? '{}' : $row);
                     $this->addAction($action);
                     $action = null;
                 } else {
