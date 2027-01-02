@@ -145,14 +145,18 @@ class UtilTest extends BaseTest
     #[Group('unit')]
     public function testConvertDateTimeObjectWithoutTimezone(): void
     {
-        $dateTimeObject = new \DateTime();
-        $timestamp = $dateTimeObject->getTimestamp();
+        $dateTimeObject = new \DateTime('2024-01-15 23:23:44', new \DateTimeZone('UTC'));
 
-        $convertedString = Util::convertDateTimeObject($dateTimeObject, false);
+        $this->assertSame('2024-01-15T23:23:44Z', Util::convertDateTimeObject($dateTimeObject, false));
+    }
 
-        $date = \date('Y-m-d\TH:i:s\Z', $timestamp);
+    #[Group('unit')]
+    public function testConvertDateTimeObjectWithoutTimezoneIsInUtc(): void
+    {
+        $dateTimeObject = new \DateTime('2024-01-16 00:23:44', new \DateTimeZone('Europe/Zurich'));
 
-        $this->assertEquals($convertedString, $date);
+        $this->assertSame('2024-01-15T23:23:44Z', Util::convertDateTimeObject($dateTimeObject, false));
+        $this->assertSame('2024-01-16T00:23:44+01:00', Util::convertDateTimeObject($dateTimeObject));
     }
 
     #[Group('unit')]

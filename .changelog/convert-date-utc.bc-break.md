@@ -1,0 +1,4 @@
+* `Elastica\Util::convertDate()` now returns UTC, as the `Z` at the end says, instead of the time in PHP's default timezone, which Elasticsearch read as the wrong moment. Nothing changes if the default timezone is UTC. With any other one, remove manual offset corrections and check data that was indexed with the old values, as new values do not line up with them [#2344](https://github.com/ruflin/Elastica/pull/2344). Examples:
+  - `convertDate(1705361024)` with `America/New_York`: `2024-01-15T23:23:44Z`, was `2024-01-15T18:23:44Z`.
+  - `convertDate('Mon, 15 Jan 2024 23:23:44 GMT')` with `Europe/Zurich`: `2024-01-15T23:23:44Z`, was `2024-01-16T00:23:44Z`.
+  - `convertDate('2024-01-15')` with `Europe/Zurich`: `2024-01-14T23:00:00Z`, was `2024-01-15T00:00:00Z`. Strings without an offset are read in the default timezone, so this is midnight in Zurich. Use `convertDate('2024-01-15 UTC')` for midnight UTC.

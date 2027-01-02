@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elastica\Aggregation;
 
+use Elastica\FieldMapTrait;
 use Elastica\Script\AbstractScript;
 use Elastica\Script\ScriptFields;
 
@@ -14,14 +15,23 @@ use Elastica\Script\ScriptFields;
  */
 class TopHits extends AbstractAggregation
 {
+    use FieldMapTrait;
+
     public function toArray(): array
     {
         $array = parent::toArray();
+
+        // no script fields, or ones named "0", "1", ..., would be sent as a JSON list
+        if (\is_array($array['top_hits']['script_fields'] ?? null) && \array_is_list($array['top_hits']['script_fields'])) {
+            $array['top_hits']['script_fields'] = (object) $array['top_hits']['script_fields'];
+        }
 
         // if there are no params, it's ok, but ES will throw exception if json
         // will be like {"top_hits":[]} instead of {"top_hits":{}}
         if (empty($array['top_hits'])) {
             $array['top_hits'] = new \stdClass();
+        } else {
+            $array['top_hits'] = $this->_keepSearchFieldMaps($array['top_hits']);
         }
 
         return $array;

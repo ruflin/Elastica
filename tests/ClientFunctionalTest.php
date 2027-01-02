@@ -11,6 +11,7 @@ use Elastic\Transport\Exception\NoNodeAvailableException;
 use Elastica\Bulk;
 use Elastica\Document;
 use Elastica\Exception\NotFoundException;
+use Elastica\Mapping;
 use Elastica\Script\AbstractScript;
 use Elastica\Script\Script;
 use Elastica\Test\Base as BaseTest;
@@ -371,6 +372,67 @@ class ClientFunctionalTest extends BaseTest
         $this->assertEquals(0, $index->search('username:hans')->getTotalHits());
     }
 
+    #[Group('functional')]
+    public function testBulkActionsKeepZeroIdAndRouting(): void
+    {
+        $index = $this->_createIndex();
+        $index->setMapping(Mapping::create([])->setParam('_routing', ['required' => true]));
+
+        $document = new Document('0', ['username' => 'hans']);
+        $document->setRouting('0');
+        $index->addDocuments([$document]);
+        $index->refresh();
+
+        $results = $index->search('username:hans')->getResults();
+        $this->assertCount(1, $results);
+        $this->assertSame('0', $results[0]->getId());
+        $this->assertSame('0', $results[0]->getHit()['_routing']);
+
+        $document->set('username', 'peter');
+        $index->updateDocuments([$document]);
+        $index->refresh();
+
+        $this->assertEquals(1, $index->search('username:peter')->getTotalHits());
+
+        $index->getClient()->deleteIds(['0'], $index, '0');
+        $index->refresh();
+
+        $this->assertEquals(0, $index->search('username:peter')->getTotalHits());
+    }
+
+    #[Group('functional')]
+    public function testDeleteIdsWithIntegerRoutingZero(): void
+    {
+        $index = $this->_createIndex();
+        $index->setMapping(Mapping::create([])->setParam('_routing', ['required' => true]));
+
+        $document = new Document('1', ['username' => 'hans']);
+        $document->setRouting('0');
+        $index->addDocuments([$document]);
+
+        $index->getClient()->deleteIds(['1'], $index, 0);
+        $index->refresh();
+
+        $this->assertEquals(0, $index->search('username:hans')->getTotalHits());
+    }
+
+    #[Group('functional')]
+    public function testAddAndUpdateDocumentKeepZeroRouting(): void
+    {
+        $index = $this->_createIndex();
+        $index->setMapping(Mapping::create([])->setParam('_routing', ['required' => true]));
+
+        $document = new Document('1', ['username' => 'hans']);
+        $document->setRouting('0');
+        $index->addDocument($document);
+
+        $document->set('username', 'peter');
+        $index->updateDocument($document);
+        $index->refresh();
+
+        $this->assertEquals(1, $index->search('username:peter')->getTotalHits());
+    }
+
     public function testOneInvalidConnection(): void
     {
         $client = $this->_getClient([
@@ -571,6 +633,35 @@ class ClientFunctionalTest extends BaseTest
         $this->assertEquals('value1updated', $data['field1']);
         $this->assertArrayHasKey('field2', $data);
         $this->assertEquals('value2updated', $data['field2']);
+    }
+
+    public function testUpdateDocumentByJsonStringDocument(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument(new Document('1', ['field1' => 'value1']));
+
+        $index->updateDocument(new Document('1', '{"field2":"value2"}'));
+
+        $this->assertSame(['field1' => 'value1', 'field2' => 'value2'], $index->getDocument('1')->getData());
+    }
+
+    #[DataProvider('provideJsonStringUpsert')]
+    public function testUpdateDocumentWithJsonStringUpsert(Document|Script $data, array|string $upsert): void
+    {
+        $index = $this->_createIndex();
+
+        $data->setUpsert(new Document('1', $upsert));
+        $index->getClient()->updateDocument('1', $data, $index->getName());
+
+        $this->assertSame(['field1' => 'upsert'], $index->getDocument('1')->getData());
+    }
+
+    public static function provideJsonStringUpsert(): iterable
+    {
+        yield 'string document, string upsert' => [new Document('1', '{"field1":"doc"}'), '{"field1":"upsert"}'];
+        yield 'string document, array upsert' => [new Document('1', '{"field1":"doc"}'), ['field1' => 'upsert']];
+        yield 'array document, string upsert' => [new Document('1', ['field1' => 'doc']), '{"field1":"upsert"}'];
+        yield 'script, string upsert' => [new Script('ctx._source.field1 = "script"'), '{"field1":"upsert"}'];
     }
 
     public function testDocAsUpsert(): void

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Elastica\Test\Script;
 
+use Elastica\Aggregation\TopHits;
+use Elastica\JSON;
 use Elastica\Mapping;
 use Elastica\Query;
+use Elastica\Query\InnerHits;
 use Elastica\Script\Script;
 use Elastica\Script\ScriptFields;
 use Elastica\Test\Base as BaseTest;
@@ -56,6 +59,95 @@ class ScriptFieldsTest extends BaseTest
             'test' => $script,
         ]);
         $this->assertSame($script, $query->getParam('script_fields')->getParam('test'));
+    }
+
+    #[Group('unit')]
+    public function testScriptFieldNameZero(): void
+    {
+        $script = new Script('1');
+        $expected = '{"0":{"script":{"source":"1"}}}';
+
+        // PHP turns the name "0" into an integer key
+        $scriptFields = new ScriptFields(['0' => $script]);
+        $this->assertSame($script, $scriptFields->getParam('0'));
+
+        $queries = [
+            (new Query())->addScriptField('0', $script),
+            (new Query())->setScriptFields(['0' => $script]),
+            (new Query())->setScriptFields($scriptFields),
+        ];
+        foreach ($queries as $query) {
+            $this->assertSame($expected, JSON::stringify($query->toArray()['script_fields']));
+        }
+
+        $topHits = (new TopHits('top'))->addScriptField('0', $script);
+        $this->assertSame($expected, JSON::stringify($topHits->toArray()['top_hits']['script_fields']));
+
+        $innerHits = (new InnerHits())->addScriptField('0', $script);
+        $this->assertSame($expected, JSON::stringify($innerHits->toArray()['script_fields']));
+    }
+
+    #[Group('functional')]
+    public function testQueryWithScriptFieldNameZero(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument($index->createDocument('1', ['name' => 'ruflin']));
+        $index->refresh();
+
+        $query = (new Query())->addScriptField('0', new Script('1 + 2'));
+        $data = $index->search($query)->current()->getData();
+
+        $this->assertSame([3], $data['0']);
+    }
+
+    #[Group('unit')]
+    public function testEmptyScriptFields(): void
+    {
+        $queries = [
+            (new Query())->setScriptFields([]),
+            (new Query())->setScriptFields(new ScriptFields()),
+        ];
+        foreach ($queries as $query) {
+            $this->assertSame('{}', JSON::stringify($query->toArray()['script_fields']));
+        }
+
+        $topHits = (new TopHits('top'))->setScriptFields([]);
+        $this->assertSame('{}', JSON::stringify($topHits->toArray()['top_hits']['script_fields']));
+
+        $innerHits = (new InnerHits())->setScriptFields(new ScriptFields());
+        $this->assertSame('{}', JSON::stringify($innerHits->toArray()['script_fields']));
+    }
+
+    #[Group('unit')]
+    public function testScriptFieldsAsObject(): void
+    {
+        $scriptFields = new \stdClass();
+
+        $query = (new Query())->setParam('script_fields', $scriptFields);
+        $this->assertSame($scriptFields, $query->toArray()['script_fields']);
+
+        $topHits = (new TopHits('top'))->setParam('script_fields', $scriptFields);
+        $this->assertSame($scriptFields, $topHits->toArray()['top_hits']['script_fields']);
+
+        $innerHits = (new InnerHits())->setParam('script_fields', $scriptFields);
+        $this->assertSame($scriptFields, $innerHits->toArray()['script_fields']);
+    }
+
+    #[Group('functional')]
+    public function testQueryWithEmptyScriptFields(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocument($index->createDocument('1', ['name' => 'ruflin']));
+        $index->refresh();
+
+        $query = (new Query())
+            ->setScriptFields([])
+            ->addAggregation((new TopHits('top'))->setScriptFields([]))
+        ;
+        $resultSet = $index->search($query);
+
+        $this->assertSame(['name' => 'ruflin'], $resultSet->current()->getData());
+        $this->assertSame(1, $resultSet->getAggregation('top')['hits']['total']['value']);
     }
 
     #[Group('functional')]

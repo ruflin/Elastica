@@ -53,7 +53,7 @@ class GeoShapeProvided extends AbstractGeoShape
     public function toArray(): array
     {
         return [
-            'geo_shape' => [
+            'geo_shape' => $this->_keyedByField([
                 $this->_path => [
                     'shape' => [
                         'type' => $this->_shapeType,
@@ -61,7 +61,7 @@ class GeoShapeProvided extends AbstractGeoShape
                     ],
                     'relation' => $this->_relation,
                 ],
-            ],
+            ]),
         ];
     }
 }

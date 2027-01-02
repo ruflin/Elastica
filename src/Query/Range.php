@@ -21,7 +21,7 @@ class Range extends AbstractQuery
      */
     public function __construct(?string $fieldName = null, array $args = [])
     {
-        if ($fieldName) {
+        if (null !== $fieldName && '' !== $fieldName) {
             $this->addField($fieldName, $args);
         }
     }

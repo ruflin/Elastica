@@ -53,7 +53,7 @@ class GeoShapePreIndexed extends AbstractGeoShape
     public function toArray(): array
     {
         return [
-            'geo_shape' => [
+            'geo_shape' => $this->_keyedByField([
                 $this->_path => [
                     'indexed_shape' => [
                         'id' => $this->_indexedId,
@@ -62,7 +62,7 @@ class GeoShapePreIndexed extends AbstractGeoShape
                     ],
                     'relation' => $this->_relation,
                 ],
-            ],
+            ]),
         ];
     }
 }

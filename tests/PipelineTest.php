@@ -8,11 +8,13 @@ use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Elastica\Bulk;
 use Elastica\Client;
 use Elastica\Document;
+use Elastica\Exception\InvalidException;
 use Elastica\Pipeline;
 use Elastica\Processor\RenameProcessor;
 use Elastica\Processor\SetProcessor;
 use Elastica\Processor\TrimProcessor;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 /**
  * @internal
@@ -87,6 +89,40 @@ class PipelineTest extends BasePipeline
     }
 
     #[Group('functional')]
+    public function testPipelineCreateWithIdZero(): void
+    {
+        // Not _createPipeline(): it replaces the falsy ID '0' with a unique one.
+        $pipeline = new Pipeline($this->_getClient());
+        $pipeline->setId('0');
+        $pipeline->setDescription('pipeline with ID 0');
+        $pipeline->addProcessor(new SetProcessor('foo', 333));
+
+        $result = $pipeline->create();
+
+        $this->assertTrue($result->getData()['acknowledged']);
+        $this->assertSame(['pipeline with ID 0'], \array_column($pipeline->getPipeline('0')->getData(), 'description'));
+    }
+
+    #[Group('unit')]
+    #[TestWith([null])]
+    #[TestWith([''])]
+    public function testPipelineCreateRejectsMissingId(?string $id): void
+    {
+        $pipeline = new Pipeline($this->createMock(Client::class));
+        $pipeline->setDescription('pipeline without ID');
+        $pipeline->addProcessor(new SetProcessor('foo', 333));
+
+        if (null !== $id) {
+            $pipeline->setId($id);
+        }
+
+        $this->expectException(InvalidException::class);
+        $this->expectExceptionMessage('You should set a valid pipeline id');
+
+        $pipeline->create();
+    }
+
+    #[Group('functional')]
     public function testPipelineonIndex(): void
     {
         $set = new SetProcessor('foo', 333);
@@ -139,5 +175,36 @@ class PipelineTest extends BasePipeline
             $this->assertEquals('resource_not_found_exception', $error['type']);
             $this->assertEquals('pipeline [non_existent_pipeline] is missing', $error['reason']);
         }
+    }
+
+    #[Group('functional')]
+    public function testPipelineCreateWithDescriptionZero(): void
+    {
+        $pipeline = $this->_createPipeline('pipeline_with_description_zero', '0');
+        $pipeline->addProcessor(new SetProcessor('foo', 333));
+
+        $result = $pipeline->create();
+
+        $this->assertTrue($result->getData()['acknowledged']);
+        $this->assertSame('0', $pipeline->getPipeline('pipeline_with_description_zero')->getData()['pipeline_with_description_zero']['description']);
+    }
+
+    #[Group('unit')]
+    #[TestWith([null])]
+    #[TestWith([''])]
+    public function testPipelineCreateRejectsMissingDescription(?string $description): void
+    {
+        $pipeline = new Pipeline($this->createMock(Client::class));
+        $pipeline->setId('pipeline_without_description');
+        $pipeline->addProcessor(new SetProcessor('foo', 333));
+
+        if (null !== $description) {
+            $pipeline->setDescription($description);
+        }
+
+        $this->expectException(InvalidException::class);
+        $this->expectExceptionMessage('You should set a valid processor description.');
+
+        $pipeline->create();
     }
 }

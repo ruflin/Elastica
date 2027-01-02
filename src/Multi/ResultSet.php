@@ -72,10 +72,16 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
         return false;
     }
 
+    /**
+     * @return BaseResultSet|null Null if the iterator is not valid
+     */
     #[\ReturnTypeWillChange]
     public function current()
     {
-        return $this->_resultSets[$this->key()];
+        $key = $this->key();
+
+        // A null key must not be used as offset, as PHP reads it as ''
+        return null === $key ? null : $this->_resultSets[$key];
     }
 
     public function next(): void
@@ -83,14 +89,17 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
         ++$this->_position;
     }
 
-    public function key(): int
+    /**
+     * @return int|string|null Key of the result set at the current position, null if the iterator is not valid
+     */
+    public function key(): int|string|null
     {
-        return $this->_position;
+        return \array_keys($this->_resultSets)[$this->_position] ?? null;
     }
 
     public function valid(): bool
     {
-        return isset($this->_resultSets[$this->key()]);
+        return null !== $this->key();
     }
 
     public function rewind(): void
@@ -105,13 +114,13 @@ class ResultSet implements \Iterator, \ArrayAccess, \Countable
 
     public function offsetExists($offset): bool
     {
-        return isset($this->_resultSets[$offset]);
+        return isset($this->_resultSets[$offset ?? '']);
     }
 
     #[\ReturnTypeWillChange]
     public function offsetGet($offset)
     {
-        return $this->_resultSets[$offset] ?? null;
+        return $this->_resultSets[$offset ?? ''] ?? null;
     }
 
     public function offsetSet($offset, $value): void

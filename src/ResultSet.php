@@ -245,7 +245,12 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     public function next(): void
     {
-        ++$this->_position;
+        // Offsets removed by offsetUnset() leave holes, which have to be skipped
+        $lastKey = (int) \array_key_last($this->_results);
+
+        do {
+            ++$this->_position;
+        } while (!isset($this->_results[$this->_position]) && $this->_position < $lastKey);
     }
 
     /**
@@ -269,11 +274,15 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
     }
 
     /**
-     * Resets position to 0, restarts iterator.
+     * Resets position to the first result, restarts iterator.
      */
     public function rewind(): void
     {
         $this->_position = 0;
+
+        if (!isset($this->_results[0]) && [] !== $this->_results) {
+            $this->next();
+        }
     }
 
     /**
@@ -285,7 +294,7 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
      */
     public function offsetExists($offset): bool
     {
-        return isset($this->_results[$offset]);
+        return isset($this->_results[$offset ?? '']);
     }
 
     /**
@@ -322,7 +331,7 @@ class ResultSet implements \Iterator, \Countable, \ArrayAccess
             throw new InvalidException('ResultSet is a collection of Result only.');
         }
 
-        if (!isset($this->_results[$offset])) {
+        if (!isset($this->_results[$offset ?? ''])) {
             throw new InvalidException('Offset does not exist.');
         }
 

@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 ### Removed
 ### Fixed
+* `MoreLikeThis` now references the stored document when it is given a `Document` with the ID `0`, instead of treating it as a document without an ID [#2379](https://github.com/ruflin/Elastica/issues/2379) [#2383](https://github.com/ruflin/Elastica/pull/2383).
 * `MoreLikeThis::setLike()` now serialises lists of `Document` objects using the same rules as individual documents. Documents with an ID now keep their `routing`, and an empty index is no longer sent, so the searched index is used [#1636](https://github.com/ruflin/Elastica/issues/1636) [#2341](https://github.com/ruflin/Elastica/pull/2341).
 * `Elastica\Client::updateDocument()` now applies the `retryOnConflict` client config, as documented, and `setRetryOnConflict()` of a `Script`. Both were silently ignored [#2374](https://github.com/ruflin/Elastica/pull/2374).
 * Bulk index actions now preserve external version `0` [#2377](https://github.com/ruflin/Elastica/issues/2377) [#2381](https://github.com/ruflin/Elastica/pull/2381).
@@ -33,7 +34,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Bulk updates no longer copy version metadata onto `Script` payloads when the `document.autoPopulate` config is enabled, which made Elasticsearch reject requests reusing the script [#2304](https://github.com/ruflin/Elastica/pull/2304).
 * Documents populated from a response, for example with `Document::setAutoPopulate()`, can be sent again in a bulk request. `version` is no longer sent next to `if_seq_no` and `if_primary_term`, which made Elasticsearch reject the whole request [#2369](https://github.com/ruflin/Elastica/pull/2369).
 * Bulk `delete` actions now send `version` when the document uses external versioning (`version_type` `external` or `external_gte`). It was missing, which made Elasticsearch reject the whole request [#2372](https://github.com/ruflin/Elastica/pull/2372).
-* `Elastica\Util::convertDate()` now returns UTC, as the `Z` at the end says, instead of the time in the default timezone [#2344](https://github.com/ruflin/Elastica/pull/2344)
 ### Security
 
 ## [9.1.0](https://github.com/ruflin/Elastica/compare/9.0.0...9.1.0)

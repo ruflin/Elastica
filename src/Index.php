@@ -221,7 +221,8 @@ class Index implements SearchableInterface
 
         $options += $this->_getVersionOptions($doc);
 
-        $params['body'] = $doc->getData();
+        // An empty array is not sent as request body at all
+        $params['body'] = [] === $doc->getData() ? new \stdClass() : $doc->getData();
         $params = \array_merge($params, $options);
 
         $response = $this->_client->toElasticaResponse($this->_client->index($params));
@@ -325,12 +326,12 @@ class Index implements SearchableInterface
      */
     public function deleteById(string $id, array $options = []): Response
     {
-        if (!\trim($id)) {
+        if ('' === \trim($id)) {
             throw new NotFoundException('Doc id "'.$id.'" not found and can not be deleted');
         }
 
         $params = [
-            'id' => \trim($id),
+            'id' => $id,
             'index' => $this->getName(),
         ];
 
@@ -755,7 +756,7 @@ class Index implements SearchableInterface
 
         $data = $responseData[$this->getName()];
         if (!empty($data['aliases'])) {
-            return \array_keys($data['aliases']);
+            return \array_map('strval', \array_keys($data['aliases']));
         }
 
         return [];

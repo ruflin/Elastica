@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Elastica\Test\Query;
 
 use Elastica\Document;
+use Elastica\JSON;
 use Elastica\Query;
 use Elastica\Query\MatchPhrase;
+use Elastica\Query\QueryString;
 use Elastica\Test\Base as BaseTest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -49,5 +52,86 @@ class HighlightTest extends BaseTest
             $this->assertEquals(['phrase' => [0 => 'My name is <em class="highlight">ruflin</em>']], $highlight);
         }
         $this->assertEquals(2, $resultSet->count());
+    }
+
+    #[Group('unit')]
+    #[DataProvider('addHighlightProvider')]
+    public function testAddHighlight(array $highlights, string $expected): void
+    {
+        $query = new Query();
+        foreach ($highlights as $highlight) {
+            $query->addHighlight($highlight);
+        }
+
+        $this->assertSame($expected, JSON::stringify($query->toArray()['highlight']));
+    }
+
+    public static function addHighlightProvider(): iterable
+    {
+        yield 'single call' => [
+            [['fields' => ['title' => new \stdClass()]]],
+            '{"fields":{"title":{}}}',
+        ];
+        yield 'object argument' => [
+            [(object) ['fields' => ['title' => new \stdClass()]]],
+            '{"fields":{"title":{}}}',
+        ];
+        yield 'fields are combined' => [
+            [['fields' => ['title' => new \stdClass()]], ['fields' => ['body' => ['fragment_size' => 50]]]],
+            '{"fields":{"title":{},"body":{"fragment_size":50}}}',
+        ];
+        yield 'later field options win' => [
+            [['fields' => ['title' => ['fragment_size' => 50]]], ['fields' => ['title' => ['fragment_size' => 60]]]],
+            '{"fields":{"title":{"fragment_size":60}}}',
+        ];
+        yield 'later argument wins' => [
+            [['pre_tags' => ['<a>', '<b>']], ['pre_tags' => ['<c>']]],
+            '{"pre_tags":["<c>"]}',
+        ];
+        yield 'fields named "0" and "1"' => [
+            [['fields' => ['0' => new \stdClass()]], ['fields' => ['1' => new \stdClass()]]],
+            '{"fields":{"0":{},"1":{}}}',
+        ];
+        yield 'fields object' => [
+            [['fields' => (object) ['title' => new \stdClass()]], ['fields' => ['body' => new \stdClass()]]],
+            '{"fields":{"title":{},"body":{}}}',
+        ];
+        yield 'fields lists' => [
+            [['fields' => [['title' => new \stdClass()]]], ['fields' => [['body' => new \stdClass()]]]],
+            '{"fields":[{"title":{}},{"body":{}}]}',
+        ];
+        yield 'fields list and map' => [
+            [['fields' => [['title' => new \stdClass()]]], ['fields' => ['body' => new \stdClass()]]],
+            '{"fields":[{"title":{}},{"body":{}}]}',
+        ];
+    }
+
+    #[Group('unit')]
+    public function testAddHighlightToExistingHighlight(): void
+    {
+        $query = (new Query())
+            ->setHighlight(['fields' => ['title' => new \stdClass()]])
+            ->addHighlight(['order' => 'score'])
+            ->addHighlight([])
+        ;
+
+        $this->assertSame('{"fields":{"title":{}},"order":"score"}', JSON::stringify($query->toArray()['highlight']));
+    }
+
+    #[Group('functional')]
+    public function testAddHighlightSearch(): void
+    {
+        $index = $this->_createIndex();
+        $index->addDocuments([new Document('1', ['title' => 'ruflin', 'body' => 'ruflin'])]);
+        $index->refresh();
+
+        $query = (new Query(new QueryString('ruflin')))
+            ->addHighlight(['fields' => ['title' => new \stdClass()]])
+            ->addHighlight(['fields' => ['body' => new \stdClass()]])
+        ;
+
+        $highlights = $index->search($query)[0]->getHighlights();
+
+        $this->assertEquals(['title' => ['<em>ruflin</em>'], 'body' => ['<em>ruflin</em>']], $highlights);
     }
 }

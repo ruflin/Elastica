@@ -1,0 +1,1 @@
+* Fixed `Query::addHighlight()` sending `highlight` as a JSON list, which Elasticsearch rejects. Its arguments are now merged into the highlight object [#2429](https://github.com/ruflin/Elastica/pull/2429).

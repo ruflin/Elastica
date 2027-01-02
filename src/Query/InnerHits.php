@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elastica\Query;
 
+use Elastica\FieldMapTrait;
 use Elastica\Script\AbstractScript;
 use Elastica\Script\ScriptFields;
 
@@ -16,9 +17,16 @@ use Elastica\Script\ScriptFields;
  */
 class InnerHits extends AbstractQuery
 {
+    use FieldMapTrait;
+
     public function toArray()
     {
         $array = parent::toArray();
+
+        // no script fields, or ones named "0", "1", ..., would be sent as a JSON list
+        if (\is_array($array['inner_hits']['script_fields'] ?? null) && \array_is_list($array['inner_hits']['script_fields'])) {
+            $array['inner_hits']['script_fields'] = (object) $array['inner_hits']['script_fields'];
+        }
 
         // if there are no params, it's ok, but ES will throw exception if json
         // will be like {"top_hits":[]} instead of {"top_hits":{}}
@@ -26,7 +34,7 @@ class InnerHits extends AbstractQuery
             $array['inner_hits'] = new \stdClass();
         }
 
-        return $array['inner_hits'];
+        return \is_array($array['inner_hits']) ? $this->_keepSearchFieldMaps($array['inner_hits']) : $array['inner_hits'];
     }
 
     /**

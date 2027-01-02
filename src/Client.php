@@ -17,6 +17,7 @@ use Elastic\Elasticsearch\Transport\Adapter\AdapterInterface;
 use Elastic\Elasticsearch\Transport\Adapter\AdapterOptions;
 use Elastic\Transport\Exception\NoAsyncClientException;
 use Elastic\Transport\Exception\NoNodeAvailableException;
+use Elastic\Transport\Serializer\JsonSerializer;
 use Elastic\Transport\Transport;
 use Elastic\Transport\TransportBuilder;
 use Elastica\Bulk\Action;
@@ -313,7 +314,8 @@ class Client implements ClientInterface
         if ($data instanceof AbstractScript) {
             $requestData = $data->toArray();
         } elseif ($data instanceof Document) {
-            $requestData = ['doc' => $data->getData()];
+            // An empty array would be encoded as a JSON list, `doc` and `upsert` have to be objects
+            $requestData = ['doc' => [] === $data->getData() ? new \stdClass() : $data->getData()];
 
             if ($data->getDocAsUpsert()) {
                 $requestData['doc_as_upsert'] = true;
@@ -339,8 +341,15 @@ class Client implements ClientInterface
         // If an upsert document exists
         if ($data instanceof AbstractScript || $data instanceof Document) {
             if ($data->hasUpsert()) {
-                $requestData['upsert'] = $data->getUpsert()->getData();
+                $upsert = $data->getUpsert()->getData();
+                $requestData['upsert'] = [] === $upsert ? new \stdClass() : $upsert;
             }
+        }
+
+        // Without an upsert Elasticsearch does not run the script on a missing document, and it has to be an object
+        if ($data instanceof AbstractScript && $data->getScriptedUpsert()) {
+            $requestData['scripted_upsert'] = true;
+            $requestData['upsert'] = ($requestData['upsert'] ?? null) ?: new \stdClass();
         }
 
         if ($data instanceof AbstractScript || $data instanceof Document) {
@@ -354,7 +363,10 @@ class Client implements ClientInterface
 
         $options += $this->_getDefaultRetryOnConflict($data, $options);
 
-        $params['body'] = $requestData;
+        // Raw data is sent as passed in
+        $params['body'] = $data instanceof AbstractScript || $data instanceof Document
+            ? $this->_insertJsonStrings($requestData)
+            : $requestData;
 
         $response = $this->update(\array_merge($params, $options));
 
@@ -418,9 +430,9 @@ class Client implements ClientInterface
      *
      * @see https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html
      *
-     * @param array        $ids     Document ids
-     * @param Index|string $index   Index name
-     * @param bool|string  $routing Optional routing key for all ids
+     * @param array           $ids     Document ids
+     * @param Index|string    $index   Index name
+     * @param bool|int|string $routing Optional routing key for all ids
      *
      * @throws InvalidException
      * @throws MissingParameterException if a required parameter is missing
@@ -443,7 +455,7 @@ class Client implements ClientInterface
             $action = new Action(Action::OP_TYPE_DELETE);
             $action->setId((string) $id);
 
-            if (!empty($routing)) {
+            if (!empty($routing) || '0' === $routing || 0 === $routing) {
                 $action->setRouting($routing);
             }
 
@@ -718,6 +730,36 @@ class Client implements ClientInterface
         }
 
         return $concurrencyOptions;
+    }
+
+    /**
+     * Inserts a `doc` or `upsert` which is already JSON encoded into the body, as encoding it again would send a string.
+     *
+     * @return array|string
+     */
+    private function _insertJsonStrings(array $requestData)
+    {
+        $jsonStrings = \array_filter(
+            \array_intersect_key($requestData, ['doc' => true, 'upsert' => true]),
+            '\is_string'
+        );
+
+        if (!$jsonStrings) {
+            return $requestData;
+        }
+
+        $parts = [];
+        foreach ($jsonStrings as $key => $json) {
+            $parts[] = '"'.$key.'":'.$json;
+        }
+
+        // The other keys are serialized the same way the transport does it for an array body
+        $rest = JsonSerializer::serialize(\array_diff_key($requestData, $jsonStrings));
+        if ('{}' !== $rest) {
+            $parts[] = \substr($rest, 1, -1);
+        }
+
+        return '{'.\implode(',', $parts).'}';
     }
 
     /**
