@@ -330,7 +330,7 @@ class Index implements SearchableInterface
         }
 
         $params = [
-            'id' => \trim($id),
+            'id' => $id,
             'index' => $this->getName(),
         ];
 
