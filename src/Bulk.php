@@ -10,7 +10,7 @@ use Elastic\Elasticsearch\Exception\ServerResponseException;
 use Elastic\Transport\Exception\NoNodeAvailableException;
 use Elastica\Bulk\Action;
 use Elastica\Bulk\Action\AbstractDocument as AbstractDocumentAction;
-use Elastica\Bulk\Action\IndexDocument;
+use Elastica\Bulk\Action\UpdateDocument;
 use Elastica\Bulk\Response as BulkResponse;
 use Elastica\Bulk\ResponseSet;
 use Elastica\Exception\Bulk\ResponseException as BulkResponseException;
@@ -366,8 +366,8 @@ class Bulk
      */
     private function _addDefaultRetryOnConflict(AbstractDocumentAction $action, AbstractUpdateAction $data): void
     {
-        // Delete actions do not support `retry_on_conflict`
-        if (!$action instanceof IndexDocument) {
+        // Only update actions support `retry_on_conflict`
+        if (!$action instanceof UpdateDocument) {
             return;
         }
 
